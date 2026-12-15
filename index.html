@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Luna Park — Pondicherry | Moonlit French-Tamil Coastal Sanctuary</title>
+  <meta name="description" content="Luna Park Resort is a boutique luxury coastal and garden retreat in Pondicherry's French Quarter, blending arched colonial heritage with moonlit Bay of Bengal serenity." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1120'/%3E%3Cpath d='M18.5 8.5A7.5 7.5 0 1 0 23.5 21a6.2 6.2 0 0 1-5-12.5Z' fill='%23c9a66b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* First rule sets dark twilight ground so there is never a white flash */
+    html, body {
+      background: #0b1120;
+      color: #f7f3eb;
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    :root {
+      --indigo: #0b1120;
+      --slate: #141c2e;
+      --slate-soft: #1c263d;
+      --ivory: #f7f3eb;
+      --sandstone: #efe9dd;
+      --sandstone-deep: #e4dccb;
+      --ink: #171a21;
+      --ink-muted: #5a5e66;
+      --brass: #c9a66b;
+      --brass-soft: rgba(201, 166, 107, 0.28);
+      --terracotta: #b55b41;
+      --hairline-light: rgba(23, 26, 33, 0.12);
+      --hairline-dark: rgba(247, 243, 235, 0.14);
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-state: cubic-bezier(0.4, 0, 0.2, 1);
+      --container: 1320px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: var(--font-sans);
+      font-size: 16px;
+    }
+
+    ::selection {
+      background: rgba(201, 166, 107, 0.32);
+      color: var(--ivory);
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 3px;
+    }
+
+    /* Subtle film grain overlay */
+    .grain-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: clamp(20px, 4vw, 56px);
+    }
+
+    /* Micro labels & typography helpers */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      opacity: 0.72;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.55;
+    }
+
+    .display-h2 {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(2.4rem, 4.8vw, 4.25rem);
+      line-height: 0.98;
+      letter-spacing: -0.025em;
+      margin: 0;
+    }
+
+    .display-h2 em {
+      font-style: italic;
+      color: var(--brass);
+    }
+
+    .section-light .display-h2 em {
+      color: var(--terracotta);
+    }
+
+    /* 1. FLOATING MINIMAL HEADER */
+    .site-header {
+      position: fixed;
+      top: 18px;
+      left: 0;
+      right: 0;
+      z-index: 70;
+      padding-inline: clamp(16px, 3vw, 40px);
+      pointer-events: none;
+      transition: transform 0.6s var(--ease-out), opacity 0.6s var(--ease-out);
+    }
+
+    .nav-shell {
+      pointer-events: auto;
+      max-width: var(--container);
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 10px 10px 10px 22px;
+      border-radius: 999px;
+      background: rgba(11, 17, 32, 0.52);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(247, 243, 235, 0.14);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.24);
+      transition: background 0.35s var(--ease-state), border-color 0.35s var(--ease-state), box-shadow 0.35s var(--ease-state);
+    }
+
+    .site-header.is-scrolled .nav-shell {
+      background: rgba(11, 17, 32, 0.86);
+      border-color: rgba(201, 166, 107, 0.26);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ivory);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-mark svg {
+      width: 18px;
+      height: 18px;
+      color: var(--brass);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 2.2vw, 32px);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      position: relative;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: rgba(247, 243, 235, 0.82);
+      white-space: nowrap;
+      padding-block: 6px;
+      transition: color 0.2s var(--ease-state);
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2px;
+      height: 1px;
+      background: var(--brass);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s var(--ease-out);
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--ivory);
+    }
+
+    .nav-links a:hover::after {
+      transform: scaleX(1);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.22s var(--ease-out), background 0.25s var(--ease-state), color 0.25s var(--ease-state), border-color 0.25s var(--ease-state);
+    }
+
+    .btn-pill:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--ivory);
+      color: var(--indigo);
+    }
+
+    .btn-primary:hover {
+      background: var(--brass);
+      color: var(--indigo);
+      transform: translateY(-1px);
+    }
+
+    .btn-brass {
+      background: var(--brass);
+      color: var(--indigo);
+    }
+
+    .btn-brass:hover {
+      background: #d7b77f;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost-dark {
+      background: rgba(247, 243, 235, 0.08);
+      color: var(--ivory);
+      border-color: rgba(247, 243, 235, 0.2);
+    }
+
+    .btn-ghost-dark:hover {
+      background: rgba(247, 243, 235, 0.16);
+      border-color: rgba(247, 243, 235, 0.36);
+    }
+
+    .btn-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(11, 17, 32, 0.12);
+      transition: transform 0.25s var(--ease-out);
+    }
+
+    .btn-pill:hover .btn-arrow {
+      transform: translate(2px, -1px);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(247, 243, 235, 0.2);
+      background: rgba(247, 243, 235, 0.08);
+      color: var(--ivory);
+      cursor: pointer;
+    }
+
+    .mobile-drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 24px 40px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-12px);
+      transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+    }
+
+    .mobile-drawer.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .mobile-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-drawer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .mobile-drawer-links a {
+      font-family: var(--font-display);
+      font-size: 2.35rem;
+      font-weight: 400;
+      color: var(--ivory);
+      display: inline-block;
+      padding-block: 4px;
+    }
+
+    /* 2. FULL-BLEED CINEMATIC HERO */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-top: 108px;
+      padding-bottom: max(32px, env(safe-area-inset-bottom));
+      overflow: hidden;
+      background: var(--indigo);
+    }
+
+    .hero-media {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      transform: scale(1.06);
+      animation: heroSettle 14s var(--ease-out) forwards;
+      will-change: transform;
+    }
+
+    @keyframes heroSettle {
+      0% { transform: scale(1.09) translateY(0); }
+      100% { transform: scale(1.01) translateY(-1%); }
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        linear-gradient(90deg, rgba(11, 17, 32, 0.84) 0%, rgba(11, 17, 32, 0.48) 48%, rgba(11, 17, 32, 0.18) 100%),
+        linear-gradient(180deg, rgba(11, 17, 32, 0.45) 0%, rgba(11, 17, 32, 0.08) 38%, rgba(11, 17, 32, 0.86) 100%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+
+    .hero-copy {
+      max-width: 720px;
+    }
+
+    .hero-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 18px;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero-meta-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--brass);
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(3rem, 6.4vw, 5.75rem);
+      line-height: 0.93;
+      letter-spacing: -0.03em;
+      color: var(--ivory);
+      margin: 0 0 22px;
+      text-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: #e7d4b3;
+    }
+
+    .hero-sub {
+      font-size: clamp(15px, 1.35vw, 17.5px);
+      line-height: 1.6;
+      color: rgba(247, 243, 235, 0.84);
+      max-width: 34rem;
+      margin: 0;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Interactive Floating Availability Bar */
+    .booking-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 0.9fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 24px;
+      background: rgba(20, 28, 46, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(247, 243, 235, 0.16);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.36);
+      max-width: 920px;
+    }
+
+    .booking-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: rgba(247, 243, 235, 0.04);
+      border: 1px solid transparent;
+      transition: background 0.2s var(--ease-state), border-color 0.2s var(--ease-state);
+    }
+
+    .booking-field:focus-within {
+      background: rgba(247, 243, 235, 0.08);
+      border-color: rgba(201, 166, 107, 0.45);
+    }
+
+    .booking-field label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
+    .booking-field input,
+    .booking-field select {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--ivory);
+      width: 100%;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    .booking-field select option {
+      background: var(--indigo);
+      color: var(--ivory);
+    }
+
+    .booking-submit {
+      height: 100%;
+      min-height: 54px;
+      padding-inline: 28px;
+    }
+
+    /* Entrance animations (visible rest state if JS is disabled) */
+    .hero-anim {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.85s var(--ease-out), transform 0.85s var(--ease-out);
+    }
+
+    .js-ready .hero-anim {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+
+    .js-ready .hero-anim.is-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 3. THE SANCTUARY (STORY & SETTING) */
+    .section-light {
+      background: var(--ivory);
+      color: var(--ink);
+    }
+
+    .section-sand {
+      background: var(--sandstone);
+      color: var(--ink);
+    }
+
+    .section-dark {
+      background: var(--indigo);
+      color: var(--ivory);
+    }
+
+    .section-pad {
+      padding-block: clamp(76px, 9vw, 132px);
+    }
+
+    .sanctuary-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: clamp(36px, 6vw, 88px);
+      align-items: center;
+    }
+
+    .sanctuary-story .eyebrow {
+      color: var(--terracotta);
+      opacity: 1;
+      margin-bottom: 18px;
+    }
+
+    .sanctuary-lead {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 26px 0 22px;
+      max-width: 34ch;
+    }
+
+    .sanctuary-body {
+      font-size: 15.5px;
+      line-height: 1.72;
+      color: var(--ink-muted);
+      max-width: 54ch;
+      margin: 0 0 36px;
+    }
+
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hairline-light);
+    }
+
+    .highlight-item strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3vw, 2.5rem);
+      font-weight: 500;
+      line-height: 1;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .highlight-item span {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    .sanctuary-media {
+      position: relative;
+    }
+
+    .arch-frame {
+      position: relative;
+      border-radius: 260px 260px 24px 24px;
+      overflow: hidden;
+      aspect-ratio: 3 / 4;
+      background: var(--sandstone-deep);
+      box-shadow: 0 28px 60px rgba(23, 26, 33, 0.12);
+    }
+
+    .arch-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.9s var(--ease-out);
+    }
+
+    .arch-frame:hover img {
+      transform: scale(1.03);
+    }
+
+    .arch-caption {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: rgba(11, 17, 32, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ivory);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .arch-caption span:last-child {
+      color: var(--brass);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* 4. STAYS & SUITES SHOWCASE */
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(36px, 5vw, 56px);
+    }
+
+    .section-header-row .eyebrow {
+      margin-bottom: 14px;
+    }
+
+    .tier-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(23, 26, 33, 0.06);
+      border: 1px solid var(--hairline-light);
+    }
+
+    .tier-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 38px;
+      transition: background 0.25s var(--ease-state), color 0.25s var(--ease-state);
+    }
+
+    .tier-tab[aria-selected="true"] {
+      background: var(--indigo);
+      color: var(--ivory);
+    }
+
+    .suites-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(20px, 2.4vw, 30px);
+    }
+
+    .suite-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--ivory);
+      border: 1px solid var(--hairline-light);
+      box-shadow: 0 8px 28px rgba(23, 26, 33, 0.05);
+      transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out), border-color 0.3s var(--ease-state);
+    }
+
+    .suite-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 24px 48px rgba(23, 26, 33, 0.11);
+      border-color: rgba(181, 91, 65, 0.35);
+    }
+
+    .suite-card.is-hidden {
+      display: none;
+    }
+
+    .suite-media {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--sandstone-deep);
+    }
+
+    .suite-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.75s var(--ease-out);
+    }
+
+    .suite-card:hover .suite-media img {
+      transform: scale(1.05);
+    }
+
+    .suite-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 17, 32, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--ivory);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .suite-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 26px 26px 28px;
+    }
+
+    .suite-title {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 500;
+      line-height: 1.12;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+
+    .suite-desc {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      margin: 0 0 20px;
+    }
+
+    .suite-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 24px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .suite-features li {
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--sandstone);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .suite-footer {
+      margin-top: auto;
+      padding-top: 18px;
+      border-top: 1px solid var(--hairline-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .suite-rate {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .suite-rate strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .btn-suite {
+      background: var(--indigo);
+      color: var(--ivory);
+      padding: 10px 18px;
+      font-size: 13px;
+    }
+
+    .btn-suite:hover {
+      background: var(--terracotta);
+      color: var(--ivory);
+    }
+
+    /* 5. CURATED EXPERIENCES & DINING (MIDNIGHT INDIGO / TWILIGHT SLATE) */
+    .experiences-section {
+      background: linear-gradient(180deg, var(--indigo) 0%, var(--slate) 100%);
+      color: var(--ivory);
+    }
+
+    .experiences-section .eyebrow {
+      color: var(--brass);
+      opacity: 1;
+    }
+
+    .experiences-intro {
+      max-width: 44ch;
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: rgba(247, 243, 235, 0.72);
+      margin: 0;
+    }
+
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(20px, 2.5vw, 32px);
+    }
+
+    .exp-card {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--slate);
+      border: 1px solid var(--hairline-dark);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.45s var(--ease-out), border-color 0.3s var(--ease-state);
+    }
+
+    .exp-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(201, 166, 107, 0.42);
+    }
+
+    .exp-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: #0d1323;
+    }
+
+    .exp-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.8s var(--ease-out);
+    }
+
+    .exp-card:hover .exp-media img {
+      transform: scale(1.045);
+    }
+
+    .exp-index {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 17, 32, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass);
+      border: 1px solid rgba(201, 166, 107, 0.25);
+    }
+
+    .exp-body {
+      padding: 26px 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .exp-kicker {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--brass);
+    }
+
+    .exp-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 2.3vw, 2rem);
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--ivory);
+    }
+
+    .exp-desc {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: rgba(247, 243, 235, 0.74);
+      margin: 0;
+    }
+
+    /* Gallery Strip inside dark section */
+    .gallery-strip-wrap {
+      margin-top: clamp(56px, 7vw, 88px);
+      padding-top: clamp(40px, 5vw, 64px);
+      border-top: 1px solid var(--hairline-dark);
+    }
+
+    .gallery-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .gallery-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .gallery-tile {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      border: 1px solid var(--hairline-dark);
+      cursor: pointer;
+      padding: 0;
+      background: var(--indigo);
+    }
+
+    .gallery-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.65s var(--ease-out), filter 0.35s var(--ease-state);
+    }
+
+    .gallery-tile:hover img {
+      transform: scale(1.06);
+      filter: brightness(1.06);
+    }
+
+    .gallery-tile-label {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(11, 17, 32, 0.76);
+      backdrop-filter: blur(8px);
+      color: var(--ivory);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease-out);
+    }
+
+    .lightbox.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-inner {
+      position: relative;
+      max-width: 960px;
+      width: 100%;
+    }
+
+    .lightbox-inner img {
+      width: 100%;
+      max-height: 76vh;
+      object-fit: contain;
+      border-radius: 20px;
+      border: 1px solid var(--hairline-dark);
+    }
+
+    .lightbox-caption {
+      margin-top: 14px;
+      text-align: center;
+      color: rgba(247, 243, 235, 0.85);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: -48px;
+      right: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(247, 243, 235, 0.25);
+      background: rgba(20, 28, 46, 0.8);
+      color: var(--ivory);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    /* 6. GUEST IMPRESSIONS */
+    .impressions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(20px, 2.4vw, 28px);
+    }
+
+    .quote-card {
+      background: var(--ivory);
+      border: 1px solid var(--hairline-light);
+      border-radius: 24px;
+      padding: 30px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .stars {
+      display: inline-flex;
+      gap: 4px;
+      color: var(--terracotta);
+    }
+
+    .quote-text {
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      line-height: 1.42;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .quote-author {
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline-light);
+      font-size: 13px;
+    }
+
+    .quote-author strong {
+      display: block;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .quote-author span {
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    /* 7. DIRECT INQUIRY & LOCATION FOOTER */
+    .footer-section {
+      background: var(--indigo);
+      color: var(--ivory);
+      padding-top: clamp(76px, 9vw, 120px);
+      padding-bottom: 36px;
+      border-top: 1px solid var(--hairline-dark);
+    }
+
+    .inquiry-layout {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: clamp(32px, 5vw, 72px);
+      align-items: start;
+    }
+
+    .inquiry-card {
+      background: var(--slate);
+      border: 1px solid var(--hairline-dark);
+      border-radius: 28px;
+      padding: clamp(24px, 4vw, 42px);
+    }
+
+    .inquiry-card .eyebrow {
+      color: var(--brass);
+      opacity: 1;
+      margin-bottom: 12px;
+    }
+
+    .inquiry-card p.lead {
+      color: rgba(247, 243, 235, 0.72);
+      font-size: 15px;
+      line-height: 1.6;
+      margin: 14px 0 28px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(247, 243, 235, 0.72);
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(247, 243, 235, 0.16);
+      background: rgba(11, 17, 32, 0.55);
+      color: var(--ivory);
+      font-size: 14.5px;
+      transition: border-color 0.2s var(--ease-state), background 0.2s var(--ease-state);
+    }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+      outline: none;
+      border-color: var(--brass);
+      background: rgba(11, 17, 32, 0.85);
+    }
+
+    .form-field select option {
+      background: var(--indigo);
+      color: var(--ivory);
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: #f39a84;
+      min-height: 16px;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    /* Location & Map Block */
+    .location-card {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .map-frame {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--slate);
+      border: 1px solid var(--hairline-dark);
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .map-badge {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(11, 17, 32, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 166, 107, 0.3);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .map-badge strong {
+      display: block;
+      color: var(--brass);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    .address-block {
+      padding: 24px 26px;
+      border-radius: 22px;
+      background: rgba(247, 243, 235, 0.04);
+      border: 1px solid var(--hairline-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .address-block h3 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 400;
+      margin: 0;
+    }
+
+    .address-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      font-size: 13.5px;
+      color: rgba(247, 243, 235, 0.76);
+      line-height: 1.55;
+    }
+
+    .whatsapp-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      background: #1f5c43;
+      color: #f7f3eb;
+      font-size: 13.5px;
+      font-weight: 500;
+      border: 1px solid rgba(247, 243, 235, 0.18);
+      transition: transform 0.2s var(--ease-out), background 0.2s var(--ease-state);
+      align-self: flex-start;
+    }
+
+    .whatsapp-btn:hover {
+      background: #277354;
+      transform: translateY(-1px);
+    }
+
+    /* Bottom Footer Bar */
+    .footer-bottom {
+      margin-top: clamp(52px, 7vw, 84px);
+      padding-top: 26px;
+      border-top: 1px solid var(--hairline-dark);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12.5px;
+      color: rgba(247, 243, 235, 0.56);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--brass);
+    }
+
+    /* Toast notification */
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 100;
+      max-width: 390px;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: var(--ivory);
+      color: var(--indigo);
+      border: 1px solid var(--brass);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--indigo);
+      color: var(--brass);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .toast strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .toast p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out);
+    }
+
+    .js-ready .reveal {
+      opacity: 0;
+      transform: translateY(26px);
+    }
+
+    .js-ready .reveal.is-in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .suites-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .impressions-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .inquiry-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .nav-links,
+      .nav-actions .btn-primary {
+        display: none;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .booking-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .booking-submit {
+        grid-column: 1 / -1;
+      }
+      .sanctuary-grid {
+        grid-template-columns: 1fr;
+      }
+      .exp-grid {
+        grid-template-columns: 1fr;
+      }
+      .gallery-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-shell {
+        padding: 8px 8px 8px 16px;
+      }
+      .brand-mark {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+      }
+      .hero {
+        padding-top: 96px;
+      }
+      .hero-scrim {
+        background:
+          linear-gradient(180deg, rgba(11, 17, 32, 0.52) 0%, rgba(11, 17, 32, 0.34) 36%, rgba(11, 17, 32, 0.92) 100%);
+      }
+      .booking-bar {
+        grid-template-columns: 1fr;
+      }
+      .highlights-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .suites-grid,
+      .impressions-grid,
+      .form-grid,
+      .address-meta {
+        grid-template-columns: 1fr;
+      }
+      .tier-tabs {
+        border-radius: 18px;
+        width: 100%;
+      }
+      .tier-tab {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .hero-media img {
+        animation: none;
+        transform: scale(1);
+      }
+      .js-ready .hero-anim,
+      .js-ready .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain-layer" aria-hidden="true"></div>
+
+  <!-- 1. FLOATING MINIMAL HEADER -->
+  <header class="site-header" id="siteHeader">
+    <nav class="nav-shell" aria-label="Primary">
+      <a href="#top" class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        <span>LUNA PARK — PONDICHERRY</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#stays">Stays</a></li>
+        <li><a href="#experiences">Experiences</a></li>
+        <li><a href="#dining">Dining</a></li>
+        <li><a href="#gallery">Gallery</a></li>
+        <li><a href="#location">Location</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="#inquiry" class="btn-pill btn-primary">
+          <span>Reserve Stay</span>
+          <span class="btn-arrow" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </a>
+        <button type="button" class="mobile-menu-btn" id="openMenuBtn" aria-label="Open navigation menu" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8H20M4 16H20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="mobile-drawer-head">
+      <span class="brand-mark">LUNA PARK — PONDICHERRY</span>
+      <button type="button" class="mobile-menu-btn" id="closeMenuBtn" aria-label="Close navigation menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <ul class="mobile-drawer-links">
+      <li><a href="#stays" class="drawer-link">Stays</a></li>
+      <li><a href="#experiences" class="drawer-link">Experiences</a></li>
+      <li><a href="#dining" class="drawer-link">Dining</a></li>
+      <li><a href="#gallery" class="drawer-link">Gallery</a></li>
+      <li><a href="#location" class="drawer-link">Location</a></li>
+    </ul>
+    <a href="#inquiry" class="btn-pill btn-brass drawer-link" style="width:100%; padding-block:15px;">Reserve Stay</a>
+  </div>
+
+  <main id="top">
+    <!-- 2. FULL-BLEED CINEMATIC HERO -->
+    <section class="hero" aria-label="Luna Park Resort Hero">
+      <div class="hero-media">
+        <img src="./assets/hero-courtyard.jpg" alt="Moonlit French-Tamil limestone courtyard with reflecting pool and arched colonnades overlooking the Bay of Bengal in Pondicherry" id="heroParallaxImg" />
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-meta hero-anim" data-delay="0">
+              <span class="hero-meta-dot" aria-hidden="true"></span>
+              <span>White Town · Bay of Bengal · Puducherry</span>
+            </div>
+            <h1 class="hero-title hero-anim" data-delay="110">
+              Moonlit Calm by<br />the <em>Coromandel</em> Sea
+            </h1>
+            <p class="hero-sub hero-anim" data-delay="220">
+              A 24-suite French-Tamil coastal sanctuary where arched limestone courtyards, private plunge pools, and sea breezes unfold steps from Promenade Beach.
+            </p>
+          </div>
+
+          <!-- Interactive Availability Inquiry Bar (UI Prototype State) -->
+          <form class="booking-bar hero-anim" data-delay="330" id="heroBookingBar" aria-label="Check stay availability">
+            <div class="booking-field">
+              <label for="heroCheckIn">Check-In</label>
+              <input type="date" id="heroCheckIn" name="checkIn" required />
+            </div>
+            <div class="booking-field">
+              <label for="heroCheckOut">Check-Out</label>
+              <input type="date" id="heroCheckOut" name="checkOut" required />
+            </div>
+            <div class="booking-field">
+              <label for="heroGuests">Guests</label>
+              <select id="heroGuests" name="guests">
+                <option value="2 Guests · 1 Suite">2 Guests · 1 Suite</option>
+                <option value="1 Guest · 1 Suite">1 Guest · 1 Suite</option>
+                <option value="4 Guests · 2 Suites">4 Guests · 2 Suites</option>
+                <option value="Family Residence (4+)">Family Residence (4+)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-pill btn-brass booking-submit">
+              <span>Check Availability</span>
+              <span class="btn-arrow" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. THE SANCTUARY (STORY & SETTING) -->
+    <section class="section-light section-pad" id="sanctuary">
+      <div class="container">
+        <div class="sanctuary-grid">
+          <div class="sanctuary-story reveal">
+            <span class="eyebrow">The Sanctuary</span>
+            <h2 class="display-h2" style="margin-top: 14px;">
+              Sunlit Limestone by Day,<br /><em>Indigo Stillness</em> by Night
+            </h2>
+            <p class="sanctuary-lead">
+              Tucked behind a quiet bougainvillea-draped facade in Pondicherry's French Quarter, Luna Park honours two coastal lineages in one unhurried retreat.
+            </p>
+            <p class="sanctuary-body">
+              Restored 19th-century lime-plaster colonnades open onto frangipani-scented tropical gardens and a moonlit saltwater courtyard pool. Five minutes on foot from the historic Promenade Beach and twenty minutes from the forested calm of Auroville, every corridor catches the Coromandel breeze.
+            </p>
+
+            <div class="highlights-grid">
+              <div class="highlight-item">
+                <strong>24</strong>
+                <span>Private Suites &amp; Courtyard Villas</span>
+              </div>
+              <div class="highlight-item">
+                <strong>Moonlit</strong>
+                <span>Saltwater Pool Courtyard</span>
+              </div>
+              <div class="highlight-item">
+                <strong>5 Mins</strong>
+                <span>Walk to Promenade Beach</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sanctuary-media reveal">
+            <div class="arch-frame">
+              <img src="./assets/sanctuary-arch.jpg" alt="Sunlit Pondicherry arched colonnade with sage louvered shutters and tropical courtyard palms" loading="lazy" />
+              <div class="arch-caption">
+                <span>14 Rue Romain Rolland · White Town</span>
+                <span>20 Mins to Auroville</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. STAYS & SUITES SHOWCASE -->
+    <section class="section-sand section-pad" id="stays">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Stays &amp; Suites</span>
+            <h2 class="display-h2">Three Signatures of <em>Coastal Living</em></h2>
+          </div>
+
+          <div class="tier-tabs" role="tablist" aria-label="Filter suite tiers">
+            <button type="button" class="tier-tab" role="tab" aria-selected="true" data-filter="all">All Tiers</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="garden">Garden Veranda</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="pool">Private Pool</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="terrace">Sea Terrace</button>
+          </div>
+        </div>
+
+        <div class="suites-grid">
+          <!-- Tier 1 -->
+          <article class="suite-card reveal" data-tier="garden">
+            <div class="suite-media">
+              <img src="./assets/suite-garden.jpg" alt="Garden Courtyard Suite with teak canopy bed and louvered French shutters" loading="lazy" />
+              <span class="suite-badge">52 Sq M · Ground Level</span>
+            </div>
+            <div class="suite-body">
+              <h3 class="suite-title">Garden Courtyard Suite</h3>
+              <p class="suite-desc">
+                Tall heritage shutters open onto a shaded private veranda framed by frangipani, hand-trowelled lime walls, and cane seating.
+              </p>
+              <ul class="suite-features">
+                <li>Private Veranda</li>
+                <li>Heritage Shutters</li>
+                <li>Breakfast Included</li>
+              </ul>
+              <div class="suite-footer">
+                <div class="suite-rate">
+                  From
+                  <strong>₹18,500 <span style="font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--ink-muted);">/ night</span></strong>
+                </div>
+                <button type="button" class="btn-pill btn-suite" data-select-suite="Garden Courtyard Suite (₹18,500/night)">
+                  <span>Select Suite</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tier 2 -->
+          <article class="suite-card reveal" data-tier="pool">
+            <div class="suite-media">
+              <img src="./assets/villa-plunge.jpg" alt="Luna Plunge Pool Villa illuminated at twilight with outdoor rain shower" loading="lazy" />
+              <span class="suite-badge">84 Sq M · Private Courtyard</span>
+            </div>
+            <div class="suite-body">
+              <h3 class="suite-title">Luna Plunge Pool Villa</h3>
+              <p class="suite-desc">
+                Designed for nocturnal stillness, featuring a private moonlit stone plunge pool, brass outdoor rain shower, and walled tropical garden.
+              </p>
+              <ul class="suite-features">
+                <li>Moonlit Plunge Pool</li>
+                <li>Outdoor Rain Shower</li>
+                <li>Private Butler</li>
+              </ul>
+              <div class="suite-footer">
+                <div class="suite-rate">
+                  From
+                  <strong>₹29,000 <span style="font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--ink-muted);">/ night</span></strong>
+                </div>
+                <button type="button" class="btn-pill btn-suite" data-select-suite="Luna Plunge Pool Villa (₹29,000/night)">
+                  <span>Select Suite</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tier 3 -->
+          <article class="suite-card reveal" data-tier="terrace">
+            <div class="suite-media">
+              <img src="./assets/residence-seabreeze.jpg" alt="Sea-Breeze Heritage Residence panoramic coastal terrace overlooking the Bay of Bengal" loading="lazy" />
+              <span class="suite-badge">128 Sq M · Upper Heritage Wing</span>
+            </div>
+            <div class="suite-body">
+              <h3 class="suite-title">Sea-Breeze Heritage Residence</h3>
+              <p class="suite-desc">
+                Our flagship upper-floor residence with a panoramic Bay of Bengal terrace, arched sandstone loggia, and bespoke teak furnishings.
+              </p>
+              <ul class="suite-features">
+                <li>Panoramic Sea Terrace</li>
+                <li>Bespoke Furnishings</li>
+                <li>Sunset Aperitif</li>
+              </ul>
+              <div class="suite-footer">
+                <div class="suite-rate">
+                  From
+                  <strong>₹42,000 <span style="font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--ink-muted);">/ night</span></strong>
+                </div>
+                <button type="button" class="btn-pill btn-suite" data-select-suite="Sea-Breeze Heritage Residence (₹42,000/night)">
+                  <span>Select Suite</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CURATED PONDICHERRY EXPERIENCES & DINING -->
+    <section class="experiences-section section-pad" id="experiences">
+      <div class="container">
+        <div class="section-header-row reveal" id="dining">
+          <div>
+            <span class="eyebrow">Experiences &amp; Dining</span>
+            <h2 class="display-h2" style="margin-top:14px;">From Dawn Promenade<br />to <em>Nocturne</em> Cocktails</h2>
+          </div>
+          <p class="experiences-intro">
+            Every stay unfolds at Pondicherry's unhurried cadence—coastal Franco-Tamil gastronomy, moonlit rooftop pours, and restorative seaside rituals.
+          </p>
+        </div>
+
+        <div class="exp-grid">
+          <article class="exp-card reveal">
+            <div class="exp-media">
+              <img src="./assets/dining-jardin.jpg" alt="Le Jardin and Spice candlelit limestone courtyard dining table under bougainvillea" loading="lazy" />
+              <span class="exp-index">01 · Coastal Gastronomy</span>
+            </div>
+            <div class="exp-body">
+              <span class="exp-kicker">Courtyard Dining</span>
+              <h3 class="exp-title">“Le Jardin &amp; Spice” Coastal Franco-Tamil Dining</h3>
+              <p class="exp-desc">
+                Wood-fired Coromandel catch, saffron bouillabaisse, and heirloom Tamil spices served beneath a candlelit bougainvillea pergola.
+              </p>
+            </div>
+          </article>
+
+          <article class="exp-card reveal">
+            <div class="exp-media">
+              <img src="./assets/lounge-nocturne.jpg" alt="Nocturne Rooftop Moonlit Lounge overlooking the ocean under a crescent moon" loading="lazy" />
+              <span class="exp-index">02 · Evening Ritual</span>
+            </div>
+            <div class="exp-body">
+              <span class="exp-kicker">Rooftop Bar · 6 PM – Midnight</span>
+              <h3 class="exp-title">“Nocturne” Rooftop Moonlit Lounge</h3>
+              <p class="exp-desc">
+                Botanical infusions of vetiver, kokum, and French aperitifs poured beside brushed-brass lanterns as the Bay of Bengal glows silver.
+              </p>
+            </div>
+          </article>
+
+          <article class="exp-card reveal">
+            <div class="exp-media">
+              <img src="./assets/spa-ayurveda.jpg" alt="Ayurveda and Sea-Salt Spa pavilion with hammered brass bowls and jasmine" loading="lazy" />
+              <span class="exp-index">03 · Wellness Sanctuary</span>
+            </div>
+            <div class="exp-body">
+              <span class="exp-kicker">Private Pavilions</span>
+              <h3 class="exp-title">Ayurveda &amp; Sea-Salt Spa Rituals</h3>
+              <p class="exp-desc">
+                Warm sesame abhyanga, Marakkanam sea-salt scrubs, and jasmine poultice therapies in quiet limestone-screened treatment rooms.
+              </p>
+            </div>
+          </article>
+
+          <article class="exp-card reveal">
+            <div class="exp-media">
+              <img src="./assets/cycling-whitetown.jpg" alt="Vintage cream bicycles on a golden-hour cobblestone street in Pondicherry White Town" loading="lazy" />
+              <span class="exp-index">04 · Local Immersion</span>
+            </div>
+            <div class="exp-body">
+              <span class="exp-kicker">Guided Morning Departures</span>
+              <h3 class="exp-title">Guided White Town Cycling &amp; Sunrise Promenade Walks</h3>
+              <p class="exp-desc">
+                Pedal past ochre colonial villas at first light with our resident historian, ending with single-origin South Indian filter coffee by the sea.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Gallery Anchor & Strip -->
+        <div class="gallery-strip-wrap reveal" id="gallery">
+          <div class="gallery-head">
+            <div>
+              <span class="eyebrow">Visual Journal</span>
+              <h3 class="display-h2" style="font-size: clamp(1.75rem, 3vw, 2.5rem); margin-top:10px;">
+                Atmosphere in <em>Four Frames</em>
+              </h3>
+            </div>
+            <span style="font-size:13px; color: rgba(247,243,235,0.62);">Click any frame to inspect</span>
+          </div>
+
+          <div class="gallery-strip">
+            <button type="button" class="gallery-tile" data-lightbox-src="./assets/hero-courtyard.jpg" data-lightbox-cap="The Reflecting Courtyard at Twilight — Bay of Bengal Horizon">
+              <img src="./assets/hero-courtyard.jpg" alt="Twilight reflecting courtyard" loading="lazy" />
+              <span class="gallery-tile-label">Twilight Courtyard</span>
+            </button>
+            <button type="button" class="gallery-tile" data-lightbox-src="./assets/villa-plunge.jpg" data-lightbox-cap="Luna Plunge Pool Villa — Private Nocturnal Swim">
+              <img src="./assets/villa-plunge.jpg" alt="Private moonlit plunge pool" loading="lazy" />
+              <span class="gallery-tile-label">Moonlit Plunge</span>
+            </button>
+            <button type="button" class="gallery-tile" data-lightbox-src="./assets/sanctuary-arch.jpg" data-lightbox-cap="Morning Light Through French-Tamil Colonnades">
+              <img src="./assets/sanctuary-arch.jpg" alt="Morning colonnade light" loading="lazy" />
+              <span class="gallery-tile-label">Heritage Arches</span>
+            </button>
+            <button type="button" class="gallery-tile" data-lightbox-src="./assets/residence-seabreeze.jpg" data-lightbox-cap="Sea-Breeze Residence — Upper Coastal Loggia">
+              <img src="./assets/residence-seabreeze.jpg" alt="Coastal terrace loggia" loading="lazy" />
+              <span class="gallery-tile-label">Coastal Loggia</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. GUEST IMPRESSIONS -->
+    <section class="section-sand section-pad" aria-label="Guest Impressions">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Guest Impressions</span>
+            <h2 class="display-h2" style="margin-top: 14px;">Words Left in the <em>Courtyard</em></h2>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-muted);">
+            <span class="stars" aria-label="5 out of 5 stars">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
+            </span>
+            <span>4.9 / 5 · Early Patron Previews</span>
+          </div>
+        </div>
+
+        <div class="impressions-grid">
+          <article class="quote-card reveal">
+            <div>
+              <p class="quote-text">
+                “Waking up behind louvered teak shutters to jasmine and the sound of the Bay of Bengal felt worlds away from Bengaluru—yet effortless to reach.”
+              </p>
+            </div>
+            <div class="quote-author">
+              <strong>Ananya &amp; Vikram Rao</strong>
+              <span>Bengaluru · Luna Plunge Pool Villa</span>
+            </div>
+          </article>
+
+          <article class="quote-card reveal">
+            <div>
+              <p class="quote-text">
+                “The architectural restraint is rare. Candlelight on lime plaster at Le Jardin &amp; Spice, followed by a quiet drink at Nocturne, made our Pondicherry stay unforgettable.”
+              </p>
+            </div>
+            <div class="quote-author">
+              <strong>Claire Delacroix</strong>
+              <span>Paris · Sea-Breeze Heritage Residence</span>
+            </div>
+          </article>
+
+          <article class="quote-card reveal">
+            <div>
+              <p class="quote-text">
+                “Cycling through White Town at 6 AM with their historian and returning to a cool sea-salt Ayurvedic ritual—this is coastal India at its most refined.”
+              </p>
+            </div>
+            <div class="quote-author">
+              <strong>Rohan Mehta</strong>
+              <span>Mumbai · Garden Courtyard Suite</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 7. DIRECT INQUIRY & LOCATION FOOTER -->
+  <footer class="footer-section" id="inquiry">
+    <div class="container">
+      <div class="inquiry-layout">
+        <!-- Concierge Inquiry Form -->
+        <div class="inquiry-card reveal">
+          <span class="eyebrow">Direct Concierge</span>
+          <h2 class="display-h2" style="font-size: clamp(2rem, 3.6vw, 3.1rem); margin-top: 8px;">
+            Reserve Your <em>Pondicherry</em> Dates
+          </h2>
+          <p class="lead">
+            Share your preferred dates and suite tier. Our White Town concierge responds within two hours with tailored availability and airport transfer options from Chennai (MAA).
+          </p>
+
+          <form id="conciergeForm" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="guestName">Full Name</label>
+                <input type="text" id="guestName" name="name" placeholder="e.g. Meera Krishnan" required />
+                <span class="field-error" id="errName"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="guestPhone">Phone / WhatsApp</label>
+                <input type="tel" id="guestPhone" name="phone" placeholder="+91 98400 00000" required />
+                <span class="field-error" id="errPhone"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="stayDates">Preferred Dates</label>
+                <input type="text" id="stayDates" name="dates" placeholder="e.g. 18–21 Dec 2026" required />
+                <span class="field-error" id="errDates"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="suitePref">Suite Preference</label>
+                <select id="suitePref" name="suite">
+                  <option value="Garden Courtyard Suite (₹18,500/night)">Garden Courtyard Suite (₹18,500/night)</option>
+                  <option value="Luna Plunge Pool Villa (₹29,000/night)">Luna Plunge Pool Villa (₹29,000/night)</option>
+                  <option value="Sea-Breeze Heritage Residence (₹42,000/night)">Sea-Breeze Heritage Residence (₹42,000/night)</option>
+                </select>
+                <span class="field-error"></span>
+              </div>
+
+              <div class="form-field full">
+                <label for="guestMessage">Concierge Note</label>
+                <textarea id="guestMessage" name="message" rows="3" placeholder="Special occasions, dietary notes, or Auroville / Chennai transfer requests..."></textarea>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-pill btn-brass" style="padding: 13px 28px;">
+                <span>Send Concierge Request</span>
+                <span class="btn-arrow" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </button>
+              <span style="font-size: 12.5px; color: rgba(247,243,235,0.58);">No advance card required for inquiry</span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Location Map Placeholder & Address Block -->
+        <div class="location-card reveal" id="location">
+          <div class="map-frame" aria-label="Stylized map of Luna Park Resort in Pondicherry White Town">
+            <svg class="map-svg" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map showing White Town, Promenade Beach, and Bay of Bengal">
+              <rect width="480" height="360" fill="#141c2e"/>
+              <!-- Bay of Bengal Coastline -->
+              <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360H480V0H330Z" fill="#0b1120"/>
+              <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360" stroke="#c9a66b" stroke-opacity="0.35" stroke-width="1.5"/>
+              <!-- White Town Street Grid -->
+              <g stroke="#f7f3eb" stroke-opacity="0.09" stroke-width="1">
+                <line x1="40" y1="70" x2="310" y2="70"/>
+                <line x1="40" y1="130" x2="310" y2="130"/>
+                <line x1="40" y1="190" x2="305" y2="190"/>
+                <line x1="40" y1="250" x2="300" y2="250"/>
+                <line x1="95" y1="20" x2="95" y2="330"/>
+                <line x1="165" y1="20" x2="165" y2="330"/>
+                <line x1="235" y1="20" x2="235" y2="330"/>
+                <line x1="295" y1="20" x2="285" y2="330" stroke="#c9a66b" stroke-opacity="0.28"/>
+              </g>
+              <!-- Labels -->
+              <text x="362" y="165" fill="#f7f3eb" fill-opacity="0.4" font-family="Plus Jakarta Sans, sans-serif" font-size="11" letter-spacing="3">BAY OF</text>
+              <text x="362" y="182" fill="#f7f3eb" fill-opacity="0.4" font-family="Plus Jakarta Sans, sans-serif" font-size="11" letter-spacing="3">BENGAL</text>
+              <text x="64" y="54" fill="#f7f3eb" fill-opacity="0.38" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">WHITE TOWN</text>
+              <text x="206" y="308" fill="#c9a66b" fill-opacity="0.65" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.5">PROMENADE</text>
+              <!-- Resort Pin -->
+              <circle cx="235" cy="190" r="24" fill="#c9a66b" fill-opacity="0.16"/>
+              <circle cx="235" cy="190" r="9" fill="#c9a66b"/>
+              <circle cx="235" cy="190" r="3.5" fill="#0b1120"/>
+            </svg>
+            <div class="map-badge">
+              <strong>11.9341° N · 79.8306° E</strong>
+              <span>White Town Heritage Precinct</span>
+            </div>
+          </div>
+
+          <div class="address-block">
+            <h3>Luna Park Resort, Pondicherry</h3>
+            <div class="address-meta">
+              <div>
+                14 Rue Romain Rolland<br />
+                White Town, Puducherry 605001<br />
+                Tamil Nadu, India
+              </div>
+              <div>
+                Concierge: +91 413 222 0190<br />
+                stay@lunaparkpondicherry.com<br />
+                Chennai Airport (MAA): 2.5 hrs
+              </div>
+            </div>
+
+            <a href="https://wa.me/914132220190?text=Hello%20Luna%20Park%20Concierge%2C%20I%20would%20like%20to%20inquire%20about%20a%20stay%20in%20Pondicherry." target="_blank" rel="noopener noreferrer" class="whatsapp-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20.5 11.8A8.5 8.5 0 0 1 7.8 19.2L3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 20.5 11.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M9.5 9.2c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.4.4c-.1.1-.1.3 0 .5.4.8 1.1 1.5 1.9 1.9.2.1.4.1.5 0l.5-.5c.2-.1.4-.2.6-.1l1.4.6c.3.1.4.3.4.5v.5c0 .3 0 .5-.4.7-.5.3-1.4.4-2.5 0-1.6-.6-3.3-2.2-4-3.8-.5-1.1-.4-2 0-2.7Z" fill="currentColor"/>
+              </svg>
+              <span>WhatsApp Quick-Chat</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Luna Park Resort · Pondicherry. Phase 1 Client Demo.</span>
+        <div class="footer-links">
+          <a href="#sanctuary">Sanctuary</a>
+          <a href="#stays">Suites</a>
+          <a href="#experiences">Experiences</a>
+          <a href="#dining">Dining</a>
+          <a href="#inquiry">Concierge</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Gallery preview">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close gallery preview">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" id="lightboxImg" />
+      <p class="lightbox-caption" id="lightboxCap"></p>
+    </div>
+  </div>
+
+  <!-- Confirmation Toast -->
+  <div class="toast" id="inquiryToast" role="status" aria-live="polite">
+    <div class="toast-icon" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <strong>Concierge Request Received</strong>
+      <p id="toastMessage">Thank you. Our White Town team will confirm availability shortly.</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.documentElement.classList.add('js-ready');
+
+      // 1. Hero entrance choreography
+      const heroAnims = document.querySelectorAll('.hero-anim');
+      requestAnimationFrame(() => {
+        heroAnims.forEach((el) => {
+          const delay = Number(el.dataset.delay || 0);
+          setTimeout(() => el.classList.add('is-in'), delay + 60);
+        });
+      });
+
+      // Fallback safety: ensure nothing stays hidden if observer stalls
+      setTimeout(() => {
+        document.querySelectorAll('.hero-anim, .reveal').forEach((el) => el.classList.add('is-in'));
+      }, 2800);
+
+      // 2. Scroll reveal + sticky header state + subtle hero parallax
+      const header = document.getElementById('siteHeader');
+      const heroImg = document.getElementById('heroParallaxImg');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const onScroll = () => {
+        const y = window.scrollY;
+        header.classList.toggle('is-scrolled', y > 48);
+        if (!reducedMotion && heroImg && y < window.innerHeight) {
+          heroImg.style.transform = `scale(1.03) translateY(${(y * 0.08).toFixed(1)}px)`;
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-in');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.06, rootMargin: '80px 0px 80px 0px' });
+        revealEls.forEach((el) => io.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-in'));
+      }
+
+      // Immediately reveal sections on anchor navigation so jumps never wait on fade-in
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener('click', () => {
+          const id = anchor.getAttribute('href').slice(1);
+          const target = id ? document.getElementById(id) : null;
+          if (target) {
+            target.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-in'));
+          }
+        });
+      });
+
+      // 3. Mobile Drawer
+      const openMenuBtn = document.getElementById('openMenuBtn');
+      const closeMenuBtn = document.getElementById('closeMenuBtn');
+      const mobileDrawer = document.getElementById('mobileDrawer');
+
+      const setDrawer = (open) => {
+        mobileDrawer.classList.toggle('is-open', open);
+        mobileDrawer.setAttribute('aria-hidden', String(!open));
+        openMenuBtn.setAttribute('aria-expanded', String(open));
+        document.body.style.overflow = open ? 'hidden' : '';
+      };
+
+      openMenuBtn.addEventListener('click', () => setDrawer(true));
+      closeMenuBtn.addEventListener('click', () => setDrawer(false));
+      document.querySelectorAll('.drawer-link').forEach((link) => {
+        link.addEventListener('click', () => setDrawer(false));
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          setDrawer(false);
+          closeLightbox();
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 900) setDrawer(false);
+      });
+
+      // 4. Default dates for Hero Availability Bar & sync to Inquiry Form
+      const checkInInput = document.getElementById('heroCheckIn');
+      const checkOutInput = document.getElementById('heroCheckOut');
+      const guestsSelect = document.getElementById('heroGuests');
+      const stayDatesInput = document.getElementById('stayDates');
+      const suitePrefSelect = document.getElementById('suitePref');
+
+      const fmtDate = (d) => d.toISOString().split('T')[0];
+      const today = new Date();
+      const d1 = new Date(today);
+      d1.setDate(today.getDate() + 14);
+      const d2 = new Date(d1);
+      d2.setDate(d1.getDate() + 3);
+      checkInInput.value = fmtDate(d1);
+      checkOutInput.value = fmtDate(d2);
+
+      const fmtShort = (iso) => {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      };
+
+      document.getElementById('heroBookingBar').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inShort = fmtShort(checkInInput.value);
+        const outShort = fmtShort(checkOutInput.value);
+        const guestShort = guestsSelect.value.split(' · ')[0];
+        stayDatesInput.value = `${inShort} – ${outShort} · ${guestShort}`;
+        const inquiryEl = document.getElementById('inquiry');
+        inquiryEl.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-in'));
+        inquiryEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        setTimeout(() => document.getElementById('guestName').focus({ preventScroll: true }), 450);
+      });
+
+      // 5. Suite Tier Tabs & Direct Selection
+      const tabs = document.querySelectorAll('.tier-tab');
+      const suiteCards = document.querySelectorAll('.suite-card');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+          tab.setAttribute('aria-selected', 'true');
+          const filter = tab.dataset.filter;
+          suiteCards.forEach((card) => {
+            const match = filter === 'all' || card.dataset.tier === filter;
+            card.classList.toggle('is-hidden', !match);
+          });
+        });
+      });
+
+      document.querySelectorAll('[data-select-suite]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          suitePrefSelect.value = btn.dataset.selectSuite;
+          const inquiryEl = document.getElementById('inquiry');
+          inquiryEl.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-in'));
+          inquiryEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          setTimeout(() => document.getElementById('guestName').focus({ preventScroll: true }), 450);
+        });
+      });
+
+      // 6. Gallery Lightbox
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCap = document.getElementById('lightboxCap');
+      const closeLightbox = () => {
+        lightbox.classList.remove('is-open');
+        document.body.style.overflow = '';
+      };
+
+      document.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          lightboxImg.src = tile.dataset.lightboxSrc;
+          lightboxImg.alt = tile.dataset.lightboxCap;
+          lightboxCap.textContent = tile.dataset.lightboxCap;
+          lightbox.classList.add('is-open');
+          document.body.style.overflow = 'hidden';
+        });
+      });
+      document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+
+      // 7. Concierge Form Validation + Confirmation Toast
+      const form = document.getElementById('conciergeForm');
+      const toast = document.getElementById('inquiryToast');
+      const toastMsg = document.getElementById('toastMessage');
+      let toastTimer;
+
+      const showToast = (msg) => {
+        toastMsg.textContent = msg;
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 5200);
+      };
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById('guestName');
+        const phoneEl = document.getElementById('guestPhone');
+        const datesEl = document.getElementById('stayDates');
+
+        const errName = document.getElementById('errName');
+        const errPhone = document.getElementById('errPhone');
+        const errDates = document.getElementById('errDates');
+
+        errName.textContent = '';
+        errPhone.textContent = '';
+        errDates.textContent = '';
+
+        let valid = true;
+        if (nameEl.value.trim().length < 2) {
+          errName.textContent = 'Please enter your full name.';
+          valid = false;
+        }
+        if (phoneEl.value.replace(/\D/g, '').length < 8) {
+          errPhone.textContent = 'Please enter a valid phone or WhatsApp number.';
+          valid = false;
+        }
+        if (datesEl.value.trim().length < 3) {
+          errDates.textContent = 'Please share your preferred stay dates.';
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        const chosenSuite = suitePrefSelect.value.split(' (')[0];
+        showToast(`Thank you, ${nameEl.value.trim()}. Your ${chosenSuite} inquiry for ${datesEl.value.trim()} is with our Pondicherry concierge.`);
+        form.reset();
+      });
+    })();
+  </script>
+</body>
+</html>

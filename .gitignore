@@ -1,0 +1,25 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies & Build Outputs
+node_modules/
+dist/
+build/
+.netlify/
+
+# Logs & QA Artifacts
+*.log
+npm-debug.log*
+shots/
+tmp/
