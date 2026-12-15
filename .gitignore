@@ -17,6 +17,7 @@ node_modules/
 dist/
 build/
 .netlify/
+.wrangler/
 
 # Logs & QA Artifacts
 *.log

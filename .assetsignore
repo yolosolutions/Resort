@@ -1,0 +1,7 @@
+.git
+.gitignore
+.agents
+.wrangler
+wrangler.jsonc
+*.md
+*.log
