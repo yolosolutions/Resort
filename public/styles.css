@@ -2031,7 +2031,7 @@ section[id], footer[id], div[id] {
   padding: 24px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.34s var(--ease-out-expo);
+  transition: opacity 0.42s var(--ease-out-expo);
 }
 
 .route-curtain.is-active {
@@ -2041,7 +2041,7 @@ section[id], footer[id], div[id] {
 
 .route-curtain .loader-crest {
   transform: translateY(10px);
-  transition: transform 0.4s var(--ease-out-expo);
+  transition: transform 0.5s var(--ease-out-expo);
 }
 
 .route-curtain.is-active .loader-crest {

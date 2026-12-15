@@ -307,13 +307,13 @@ function navigate(to) {
         navProgressBar.classList.add('is-complete');
         setTimeout(() => navProgressBar.classList.remove('is-complete'), 350);
       }
-    }, reducedMotion ? 0 : 220);
+    }, reducedMotion ? 0 : 380);
   };
 
   if (reducedMotion) {
     commitNav();
   } else {
-    setTimeout(commitNav, 460);
+    setTimeout(commitNav, 680);
   }
 }
 
