@@ -1,0 +1,1181 @@
+import {
+  SUITES,
+  ADDONS,
+  EXPERIENCES,
+  TESTIMONIALS,
+  GST_RATE,
+  formatINR,
+  calcNights,
+  defaultDates,
+} from '/data.js';
+
+const STORE_KEY = 'luna_park_booking_v1';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('js', 'js-ready');
+
+const arrowSvg = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const starSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>`;
+
+function loadStore() {
+  const defs = defaultDates();
+  const base = {
+    checkIn: defs.checkIn,
+    checkOut: defs.checkOut,
+    guests: '2 Guests',
+    suiteSlug: SUITES[1].slug,
+    addons: [],
+    customer: { name: '', email: '', phone: '', arrivalTime: '2:00 PM (Standard)', requests: '' },
+    lastOrder: null,
+    lastVerification: null,
+  };
+  try {
+    const raw = sessionStorage.getItem(STORE_KEY);
+    return raw ? { ...base, ...JSON.parse(raw) } : base;
+  } catch {
+    return base;
+  }
+}
+
+let store = loadStore();
+function saveStore(patch) {
+  store = { ...store, ...patch };
+  try {
+    sessionStorage.setItem(STORE_KEY, JSON.stringify(store));
+  } catch {}
+}
+
+function getBreakdown(suiteSlug = store.suiteSlug, addons = store.addons, checkIn = store.checkIn, checkOut = store.checkOut) {
+  const suite = SUITES.find((s) => s.slug === suiteSlug) || SUITES[0];
+  const nights = calcNights(checkIn, checkOut);
+  const roomSubtotal = suite.rate * nights;
+  const selectedAddons = (addons || []).map((id) => ADDONS.find((a) => a.id === id)).filter(Boolean);
+  const addonsTotal = selectedAddons.reduce((sum, a) => sum + a.price, 0);
+  const taxable = roomSubtotal + addonsTotal;
+  const gst = Math.round(taxable * GST_RATE);
+  const total = taxable + gst;
+  return { suite, nights, roomSubtotal, selectedAddons, addonsTotal, gst, total };
+}
+
+/* Lenis Smooth Scroll */
+let lenis = null;
+if (!reducedMotion && typeof window.Lenis !== 'undefined') {
+  lenis = new window.Lenis({
+    duration: 0.95,
+    lerp: 0.1,
+    smoothWheel: true,
+    syncTouch: false,
+  });
+  const raf = (time) => {
+    lenis.raf(time);
+    requestAnimationFrame(raf);
+  };
+  requestAnimationFrame(raf);
+}
+
+const appRoot = document.getElementById('appRoot');
+const header = document.getElementById('siteHeader');
+const toast = document.getElementById('inquiryToast');
+const toastMsg = document.getElementById('toastMessage');
+let toastTimer;
+
+function showToast(title, msg) {
+  const strong = toast.querySelector('strong');
+  if (strong) strong.textContent = title;
+  toastMsg.textContent = msg;
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 5200);
+}
+
+/* Scroll Effects (Header, Parallax, Manifesto Words) */
+let manifesto = null;
+let manifestoWords = [];
+let heroImg = null;
+let ticking = false;
+
+function updateOnScroll() {
+  ticking = false;
+  const y = window.scrollY;
+  header.classList.toggle('is-scrolled', y > 48);
+
+  const isDesktop = window.matchMedia('(min-width: 1024px) and (hover: hover)').matches;
+  if (!reducedMotion && heroImg && isDesktop && y < window.innerHeight * 1.1) {
+    heroImg.style.transform = `scale(1.03) translate3d(0, ${(y * 0.12).toFixed(1)}px, 0)`;
+  }
+
+  if (manifesto && manifestoWords.length) {
+    if (reducedMotion) {
+      manifestoWords.forEach((w) => w.classList.add('is-lit'));
+    } else {
+      const rect = manifesto.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const start = vh * 0.88;
+      const end = vh * 0.5;
+      const progress = Math.max(0, Math.min(1, (start - rect.top) / (start - end)));
+      const litCount = Math.ceil(progress * manifestoWords.length);
+      manifestoWords.forEach((w, idx) => w.classList.toggle('is-lit', idx < litCount));
+    }
+  }
+}
+
+window.addEventListener(
+  'scroll',
+  () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateOnScroll);
+    }
+  },
+  { passive: true }
+);
+
+function initMotionForView() {
+  document.documentElement.classList.add('fonts-ready');
+  const appearEls = appRoot.querySelectorAll('.appear');
+  appearEls.forEach((el) => {
+    el.addEventListener('animationend', (e) => {
+      if (e.target === el) el.classList.add('is-in');
+    });
+  });
+  const heroTitle = appRoot.querySelector('.hero-title');
+  if (heroTitle) {
+    const emEl = heroTitle.querySelector('em');
+    if (emEl) emEl.addEventListener('animationend', () => heroTitle.classList.add('is-em-done'));
+  }
+  setTimeout(() => {
+    appearEls.forEach((el) => el.classList.add('is-in'));
+    if (heroTitle) heroTitle.classList.add('is-em-done');
+  }, 2200);
+
+  heroImg = document.getElementById('heroParallaxImg');
+  manifesto = document.getElementById('sanctuaryManifesto');
+  manifestoWords = [];
+  if (manifesto) {
+    const parts = manifesto.textContent.trim().split(/\s+/);
+    manifesto.textContent = '';
+    parts.forEach((word, i) => {
+      const span = document.createElement('span');
+      span.className = 'sw-word';
+      span.textContent = word;
+      manifesto.appendChild(span);
+      manifestoWords.push(span);
+      if (i < parts.length - 1) manifesto.appendChild(document.createTextNode(' '));
+    });
+  }
+
+  appRoot.querySelectorAll('[data-stagger]').forEach((group) => {
+    const step = Number(group.dataset.stagger || 100);
+    const base = Number(group.dataset.staggerBase || 0);
+    group.querySelectorAll('[data-reveal]').forEach((el, i) => {
+      el.style.setProperty('--rd', `${base + i * step}ms`);
+    });
+  });
+
+  const revealTargets = appRoot.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window) {
+    const revealIO = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            revealIO.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '40px 0px -2% 0px' }
+    );
+    revealTargets.forEach((el) => revealIO.observe(el));
+  } else {
+    revealTargets.forEach((el) => el.classList.add('is-in'));
+  }
+
+  const countEls = appRoot.querySelectorAll('[data-count]');
+  if ('IntersectionObserver' in window && countEls.length) {
+    const countIO = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const target = Number(el.dataset.count || 0);
+          countIO.unobserve(el);
+          if (reducedMotion || !target) {
+            el.textContent = String(target);
+            return;
+          }
+          const startTime = performance.now();
+          const dur = 1200;
+          const stepCount = (now) => {
+            const p = Math.min(1, (now - startTime) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = String(Math.round(eased * target));
+            if (p < 1) requestAnimationFrame(stepCount);
+          };
+          requestAnimationFrame(stepCount);
+        });
+      },
+      { threshold: 0.5 }
+    );
+    countEls.forEach((el) => countIO.observe(el));
+  }
+
+  updateOnScroll();
+}
+
+/* Navigation & Routing */
+function navigate(to) {
+  const targetUrl = new URL(to, window.location.origin);
+  const currentUrl = new URL(window.location.href);
+
+  if (targetUrl.pathname === currentUrl.pathname && targetUrl.hash) {
+    const el = document.getElementById(targetUrl.hash.slice(1));
+    if (el) {
+      el.querySelectorAll('[data-reveal]').forEach((n) => n.classList.add('is-in'));
+      if (lenis) lenis.scrollTo(el, { offset: -24 });
+      else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+    return;
+  }
+
+  window.history.pushState({}, '', targetUrl.pathname + targetUrl.search + targetUrl.hash);
+  renderRoute();
+
+  if (targetUrl.hash) {
+    setTimeout(() => {
+      const el = document.getElementById(targetUrl.hash.slice(1));
+      if (el) {
+        el.querySelectorAll('[data-reveal]').forEach((n) => n.classList.add('is-in'));
+        if (lenis) lenis.scrollTo(el, { offset: -24 });
+        else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    }, 80);
+  } else {
+    if (lenis) lenis.scrollTo(0, { immediate: true });
+    else window.scrollTo(0, 0);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[data-link]');
+  if (!link) return;
+  const href = link.getAttribute('href');
+  if (!href || href.startsWith('http')) return;
+  e.preventDefault();
+  setDrawer(false);
+  navigate(href);
+});
+
+window.addEventListener('popstate', () => renderRoute());
+
+function updateActiveNav(pathname) {
+  document.querySelectorAll('.nav-links a[data-link]').forEach((a) => {
+    const href = a.getAttribute('href') || '';
+    const active =
+      (href === '/stays' && pathname.startsWith('/stays')) ||
+      (href === '/experiences' && pathname.startsWith('/experiences'));
+    a.classList.toggle('is-active', active);
+  });
+}
+
+/* Mobile Drawer */
+const openMenuBtn = document.getElementById('openMenuBtn');
+const closeMenuBtn = document.getElementById('closeMenuBtn');
+const mobileDrawer = document.getElementById('mobileDrawer');
+
+function setDrawer(open) {
+  mobileDrawer.classList.toggle('is-open', open);
+  mobileDrawer.setAttribute('aria-hidden', String(!open));
+  openMenuBtn.setAttribute('aria-expanded', String(open));
+  document.body.style.overflow = open ? 'hidden' : '';
+  if (lenis) open ? lenis.stop() : lenis.start();
+}
+
+openMenuBtn.addEventListener('click', () => setDrawer(true));
+closeMenuBtn.addEventListener('click', () => setDrawer(false));
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 900) setDrawer(false);
+});
+
+/* Lightbox */
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightboxImg');
+const lightboxCap = document.getElementById('lightboxCap');
+function closeLightbox() {
+  lightbox.classList.remove('is-open');
+  document.body.style.overflow = '';
+  if (lenis) lenis.start();
+}
+function openLightbox(src, cap) {
+  lightboxImg.src = src;
+  lightboxImg.alt = cap;
+  lightboxCap.textContent = cap;
+  lightbox.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  if (lenis) lenis.stop();
+}
+document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', (e) => {
+  if (e.target === lightbox) closeLightbox();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    setDrawer(false);
+    closeLightbox();
+    closeCfModal();
+  }
+});
+
+/* Cashfree Demo Modal */
+const cfModal = document.getElementById('cfDemoModal');
+let cfModalResolve = null;
+
+function closeCfModal(outcome = null) {
+  cfModal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  if (lenis) lenis.start();
+  if (cfModalResolve) {
+    const res = cfModalResolve;
+    cfModalResolve = null;
+    res(outcome);
+  }
+}
+
+function openCfDemoSheet({ orderId, amount, suiteName, customer }) {
+  document.getElementById('cfAmount').textContent = formatINR(amount);
+  document.getElementById('cfOrderMeta').textContent = `${suiteName} · ${orderId}`;
+  document.getElementById('cfCustomerMeta').textContent = `${customer.name} · ${customer.phone}`;
+  cfModal.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  if (lenis) lenis.stop();
+  return new Promise((resolve) => {
+    cfModalResolve = resolve;
+  });
+}
+
+document.querySelectorAll('.cf-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.cf-tab').forEach((t) => t.setAttribute('aria-selected', 'false'));
+    tab.setAttribute('aria-selected', 'true');
+    const mode = tab.dataset.cfTab;
+    document.getElementById('cfUpiPanel').hidden = mode !== 'upi';
+    document.getElementById('cfCardPanel').hidden = mode !== 'card';
+  });
+});
+
+document.getElementById('cfCloseBtn').addEventListener('click', () => closeCfModal(null));
+document.getElementById('cfSimSuccess').addEventListener('click', () => {
+  const activeTab = document.querySelector('.cf-tab[aria-selected="true"]')?.dataset.cfTab || 'upi';
+  const method = activeTab === 'upi' ? 'UPI (testsuccess@gocash)' : 'Test Card (OTP 111000)';
+  closeCfModal({ status: 'PAID', method });
+});
+document.getElementById('cfSimFail').addEventListener('click', () => {
+  closeCfModal({ status: 'FAILED', method: 'Sandbox Simulated Failure' });
+});
+
+/* VIEWS */
+function renderSuiteCard(suite, nights = 1, showTotal = false) {
+  const total = suite.rate * nights;
+  return `
+    <article class="suite-card" data-reveal="scale" data-tier="${suite.category}">
+      <div class="suite-media">
+        <img src="${suite.gallery[0].src}" alt="${suite.name}" loading="lazy" />
+        <span class="suite-badge">${suite.badge}</span>
+      </div>
+      <div class="suite-body">
+        <h3 class="suite-title">${suite.name}</h3>
+        <p class="suite-desc">${suite.shortDesc}</p>
+        <ul class="suite-features">
+          ${suite.highlights.map((h) => `<li>${h}</li>`).join('')}
+        </ul>
+        <div class="suite-footer">
+          <div class="suite-rate">
+            ${showTotal ? `${nights} Night${nights > 1 ? 's' : ''} Total` : 'From'}
+            <strong>${formatINR(showTotal ? total : suite.rate)} <span style="font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--ink-muted);">${showTotal ? '+ GST' : '/ night'}</span></strong>
+          </div>
+          <a href="/stays/${suite.slug}" data-link class="btn-pill btn-suite">
+            <span>View Suite</span>
+          </a>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderHome() {
+  document.title = 'Luna Park — Pondicherry | Moonlit French-Tamil Coastal Sanctuary';
+  appRoot.innerHTML = `
+    <section class="hero" aria-label="Luna Park Resort Hero">
+      <div class="hero-media">
+        <img src="/assets/hero-courtyard.jpg" alt="Moonlit French-Tamil limestone courtyard with reflecting pool and arched colonnades overlooking the Bay of Bengal in Pondicherry" id="heroParallaxImg" />
+      </div>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-meta appear appear--blur" style="--d:0.18s">
+              <span class="hero-meta-dot" aria-hidden="true"></span>
+              <span>White Town · Bay of Bengal · Puducherry</span>
+            </div>
+            <h1 class="hero-title">
+              <span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">Moonlit Calm by</span></span>
+              <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">the <em>Coromandel</em> Sea</span></span>
+            </h1>
+            <p class="hero-sub appear appear--soft" style="--d:0.68s">
+              A 24-suite French-Tamil coastal sanctuary where arched limestone courtyards, private plunge pools, and sea breezes unfold steps from Promenade Beach.
+            </p>
+          </div>
+          <form class="booking-bar appear appear--bar" style="--d:0.84s" id="heroBookingBar" aria-label="Check stay availability">
+            <div class="booking-field">
+              <label for="heroCheckIn">Check-In</label>
+              <input type="date" id="heroCheckIn" value="${store.checkIn}" required />
+            </div>
+            <div class="booking-field">
+              <label for="heroCheckOut">Check-Out</label>
+              <input type="date" id="heroCheckOut" value="${store.checkOut}" required />
+            </div>
+            <div class="booking-field">
+              <label for="heroGuests">Guests</label>
+              <select id="heroGuests">
+                <option value="2 Guests" ${store.guests === '2 Guests' ? 'selected' : ''}>2 Guests · 1 Suite</option>
+                <option value="1 Guest" ${store.guests === '1 Guest' ? 'selected' : ''}>1 Guest · 1 Suite</option>
+                <option value="3 Guests" ${store.guests === '3 Guests' ? 'selected' : ''}>3 Guests · Villa</option>
+                <option value="4 Guests" ${store.guests === '4 Guests' ? 'selected' : ''}>4 Guests · Residence</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-pill btn-brass booking-submit">
+              <span>Check Availability</span>
+              <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-light section-pad" id="sanctuary">
+      <div class="container">
+        <div class="sanctuary-grid">
+          <div class="sanctuary-story" data-reveal>
+            <span class="eyebrow">The Sanctuary</span>
+            <h2 class="display-h2" style="margin-top: 14px;">Sunlit Limestone by Day,<br /><em>Indigo Stillness</em> by Night</h2>
+            <p class="sanctuary-lead scroll-words" id="sanctuaryManifesto">
+              Tucked behind a quiet bougainvillea-draped facade in Pondicherry's French Quarter, Luna Park honours two coastal lineages in one unhurried retreat.
+            </p>
+            <p class="sanctuary-body">
+              Restored 19th-century lime-plaster colonnades open onto frangipani-scented tropical gardens and a moonlit saltwater courtyard pool. Five minutes on foot from the historic Promenade Beach and twenty minutes from the forested calm of Auroville, every corridor catches the Coromandel breeze.
+            </p>
+            <div class="highlights-grid" data-stagger="120" data-stagger-base="80">
+              <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
+                <strong data-count="24">24</strong>
+                <span>Private Suites &amp; Courtyard Villas</span>
+              </div>
+              <div class="highlight-item" data-reveal>
+                <strong>Moonlit</strong>
+                <span>Saltwater Pool Courtyard</span>
+              </div>
+              <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
+                <strong><span data-count="5">5</span> Mins</strong>
+                <span>Walk to Promenade Beach</span>
+              </div>
+            </div>
+          </div>
+          <div class="sanctuary-media" data-reveal="scale" style="--rd:140ms">
+            <div class="arch-frame">
+              <img src="/assets/sanctuary-arch.jpg" alt="Sunlit Pondicherry arched colonnade with sage louvered shutters" loading="lazy" />
+              <div class="arch-caption">
+                <span>14 Rue Romain Rolland · White Town</span>
+                <span>20 Mins to Auroville</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad" id="stays">
+      <div class="container">
+        <div class="section-header-row" data-reveal>
+          <div>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Stays &amp; Suites</span>
+            <h2 class="display-h2">Three Signatures of <em>Coastal Living</em></h2>
+          </div>
+          <a href="/stays" data-link class="btn-pill btn-outline-light">
+            <span>Compare All Suites</span>
+            <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+          </a>
+        </div>
+        <div class="suites-grid" data-stagger="110" data-stagger-base="60">
+          ${SUITES.map((s) => renderSuiteCard(s, 1, false)).join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="experiences-section section-pad" id="experiences">
+      <div class="container">
+        <div class="section-header-row" data-reveal id="dining">
+          <div>
+            <span class="eyebrow">Experiences &amp; Dining</span>
+            <h2 class="display-h2" style="margin-top:14px;">From Dawn Promenade<br />to <em>Nocturne</em> Cocktails</h2>
+          </div>
+          <a href="/experiences" data-link class="btn-pill btn-outline-dark">
+            <span>Explore All Rituals</span>
+            <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+          </a>
+        </div>
+        <div class="exp-grid" data-stagger="110" data-stagger-base="60">
+          ${EXPERIENCES.map(
+            (ex) => `
+            <article class="exp-card" data-reveal="scale">
+              <div class="exp-media">
+                <img src="${ex.image}" alt="${ex.alt}" loading="lazy" />
+                <span class="exp-index">${ex.index}</span>
+              </div>
+              <div class="exp-body">
+                <span class="exp-kicker">${ex.kicker}</span>
+                <h3 class="exp-title">${ex.title}</h3>
+                <p class="exp-desc">${ex.desc}</p>
+              </div>
+            </article>
+          `
+          ).join('')}
+        </div>
+        <div class="gallery-strip-wrap" data-reveal id="gallery">
+          <div class="gallery-head">
+            <div>
+              <span class="eyebrow">Visual Journal</span>
+              <h3 class="display-h2" style="font-size: clamp(1.75rem, 3vw, 2.5rem); margin-top:10px;">Atmosphere in <em>Four Frames</em></h3>
+            </div>
+            <span style="font-size:13px; color: rgba(247,243,235,0.62);">Click any frame to inspect</span>
+          </div>
+          <div class="gallery-strip">
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/hero-courtyard.jpg" data-lightbox-cap="The Reflecting Courtyard at Twilight — Bay of Bengal Horizon">
+              <img src="/assets/hero-courtyard.jpg" alt="Twilight reflecting courtyard" loading="lazy" />
+              <span class="gallery-tile-label">Twilight Courtyard</span>
+            </button>
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/villa-plunge.jpg" data-lightbox-cap="Luna Plunge Pool Villa — Private Nocturnal Swim">
+              <img src="/assets/villa-plunge.jpg" alt="Private moonlit plunge pool" loading="lazy" />
+              <span class="gallery-tile-label">Moonlit Plunge</span>
+            </button>
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/sanctuary-arch.jpg" data-lightbox-cap="Morning Light Through French-Tamil Colonnades">
+              <img src="/assets/sanctuary-arch.jpg" alt="Morning colonnade light" loading="lazy" />
+              <span class="gallery-tile-label">Heritage Arches</span>
+            </button>
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/residence-seabreeze.jpg" data-lightbox-cap="Sea-Breeze Residence — Upper Coastal Loggia">
+              <img src="/assets/residence-seabreeze.jpg" alt="Coastal terrace loggia" loading="lazy" />
+              <span class="gallery-tile-label">Coastal Loggia</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad" aria-label="Guest Impressions">
+      <div class="container">
+        <div class="section-header-row" data-reveal>
+          <div>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Guest Impressions</span>
+            <h2 class="display-h2" style="margin-top: 14px;">Words Left in the <em>Courtyard</em></h2>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-muted);">
+            <span class="stars" aria-label="5 out of 5 stars">${starSvg.repeat(5)}</span>
+            <span>4.9 / 5 · Early Patron Previews</span>
+          </div>
+        </div>
+        <div class="impressions-grid" data-stagger="100" data-stagger-base="60">
+          ${TESTIMONIALS.map(
+            (t) => `
+            <article class="quote-card" data-reveal>
+              <p class="quote-text">${t.quote}</p>
+              <div class="quote-author">
+                <strong>${t.author}</strong>
+                <span>${t.meta}</span>
+              </div>
+            </article>
+          `
+          ).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('heroBookingBar').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const checkIn = document.getElementById('heroCheckIn').value;
+    const checkOut = document.getElementById('heroCheckOut').value;
+    const guests = document.getElementById('heroGuests').value;
+    saveStore({ checkIn, checkOut, guests });
+    navigate(`/stays?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}&guests=${encodeURIComponent(guests)}`);
+  });
+
+  appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
+    tile.addEventListener('click', () => openLightbox(tile.dataset.lightboxSrc, tile.dataset.lightboxCap));
+  });
+}
+
+function renderStays() {
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('checkIn')) saveStore({ checkIn: qs.get('checkIn') });
+  if (qs.get('checkOut')) saveStore({ checkOut: qs.get('checkOut') });
+  if (qs.get('guests')) saveStore({ guests: qs.get('guests') });
+
+  const nights = calcNights(store.checkIn, store.checkOut);
+  document.title = 'Stays & Suites — Luna Park Pondicherry';
+
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Stays &amp; Suites</span></div>
+        <span class="eyebrow">24 Private Suites &amp; Villas</span>
+        <h1>Choose Your <em>Pondicherry</em> Sanctuary</h1>
+        <p class="page-hero-sub">Select your travel dates below to calculate live stay tariffs across our Garden Suites, Plunge Pool Villas, and Coastal Residences.</p>
+
+        <form class="booking-bar" id="staysFilterBar" style="margin-top:32px;" aria-label="Update stay dates">
+          <div class="booking-field">
+            <label for="staysCheckIn">Check-In</label>
+            <input type="date" id="staysCheckIn" value="${store.checkIn}" required />
+          </div>
+          <div class="booking-field">
+            <label for="staysCheckOut">Check-Out</label>
+            <input type="date" id="staysCheckOut" value="${store.checkOut}" required />
+          </div>
+          <div class="booking-field">
+            <label for="staysGuests">Guests</label>
+            <select id="staysGuests">
+              <option value="1 Guest" ${store.guests === '1 Guest' ? 'selected' : ''}>1 Guest</option>
+              <option value="2 Guests" ${store.guests === '2 Guests' ? 'selected' : ''}>2 Guests</option>
+              <option value="3 Guests" ${store.guests === '3 Guests' ? 'selected' : ''}>3 Guests</option>
+              <option value="4 Guests" ${store.guests === '4 Guests' ? 'selected' : ''}>4 Guests</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-pill btn-brass booking-submit">
+            <span>Update Rates (${nights}N)</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad">
+      <div class="container">
+        <div class="section-header-row" data-reveal>
+          <div>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Live Tariff Preview</span>
+            <h2 class="display-h2">${nights} Night${nights > 1 ? 's' : ''} · <em>${store.guests}</em></h2>
+          </div>
+          <div class="tier-tabs" role="tablist" aria-label="Filter suite category">
+            <button type="button" class="tier-tab" role="tab" aria-selected="true" data-filter="all">All</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="suites">Suites</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="villas">Pool Villas</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="residences">Heritage Residences</button>
+          </div>
+        </div>
+        <div class="suites-grid" id="staysGrid" data-stagger="90" data-stagger-base="40">
+          ${SUITES.map((s) => renderSuiteCard(s, nights, true)).join('')}
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('staysFilterBar').addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveStore({
+      checkIn: document.getElementById('staysCheckIn').value,
+      checkOut: document.getElementById('staysCheckOut').value,
+      guests: document.getElementById('staysGuests').value,
+    });
+    renderStays();
+    initMotionForView();
+  });
+
+  appRoot.querySelectorAll('.tier-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      appRoot.querySelectorAll('.tier-tab').forEach((t) => t.setAttribute('aria-selected', 'false'));
+      tab.setAttribute('aria-selected', 'true');
+      const filter = tab.dataset.filter;
+      appRoot.querySelectorAll('.suite-card').forEach((card) => {
+        const match = filter === 'all' || card.dataset.tier === filter;
+        card.classList.toggle('is-hidden', !match);
+        if (match) card.classList.add('is-in');
+      });
+    });
+  });
+}
+
+function renderSuiteDetail(slug) {
+  const suite = SUITES.find((s) => s.slug === slug) || SUITES[0];
+  saveStore({ suiteSlug: suite.slug });
+  document.title = `${suite.name} — Luna Park Pondicherry`;
+
+  const renderTotals = () => {
+    const b = getBreakdown(suite.slug, store.addons, store.checkIn, store.checkOut);
+    document.getElementById('detailRoomLabel').textContent = `${formatINR(suite.rate)} × ${b.nights} night${b.nights > 1 ? 's' : ''}`;
+    document.getElementById('detailRoomSub').textContent = formatINR(b.roomSubtotal);
+    document.getElementById('detailAddonsSub').textContent = formatINR(b.addonsTotal);
+    document.getElementById('detailGst').textContent = formatINR(b.gst);
+    document.getElementById('detailTotal').textContent = formatINR(b.total);
+  };
+
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb">
+          <a href="/" data-link>Home</a> <span>/</span>
+          <a href="/stays" data-link>Stays</a> <span>/</span>
+          <span>${suite.name}</span>
+        </div>
+        <span class="eyebrow">${suite.badge} · Up to ${suite.maxGuests} Guests</span>
+        <h1>${suite.name}</h1>
+        <p class="page-hero-sub">${suite.shortDesc}</p>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad">
+      <div class="container">
+        <div class="detail-grid">
+          <div>
+            <div class="detail-gallery">
+              <div class="detail-gallery-main" data-lightbox-src="${suite.gallery[0].src}" data-lightbox-cap="${suite.gallery[0].caption}">
+                <img src="${suite.gallery[0].src}" alt="${suite.gallery[0].caption}" />
+              </div>
+              ${suite.gallery
+                .slice(1)
+                .map(
+                  (g) => `
+                <div class="detail-gallery-sub" data-lightbox-src="${g.src}" data-lightbox-cap="${g.caption}">
+                  <img src="${g.src}" alt="${g.caption}" loading="lazy" />
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+
+            <div style="margin-top:34px;">
+              <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Architecture &amp; Comfort</span>
+              <h2 class="display-h2" style="font-size: clamp(1.9rem, 3vw, 2.6rem); margin-top:10px;">
+                ${suite.sizeSqM} Sq M · <em>${suite.bedding}</em>
+              </h2>
+              <p class="sanctuary-body" style="margin-top:16px;">${suite.longDesc}</p>
+              <ul class="amenity-list">
+                ${suite.amenities.map((a) => `<li><span class="amenity-dot"></span><span>${a}</span></li>`).join('')}
+              </ul>
+            </div>
+          </div>
+
+          <aside class="summary-card" aria-label="Tariff summary and add-ons">
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Tariff Breakdown</span>
+            <h3 style="font-family:var(--font-display);font-size:1.7rem;font-weight:500;margin:8px 0 4px;">${formatINR(suite.rate)} <span style="font-family:var(--font-sans);font-size:13px;font-weight:400;color:var(--ink-muted);">/ night</span></h3>
+            <p style="font-size:13px;color:var(--ink-muted);margin:0 0 18px;">${store.checkIn} to ${store.checkOut} · ${store.guests}</p>
+
+            <strong style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-muted);">Optional Curated Add-Ons</strong>
+            <div class="addon-list">
+              ${ADDONS.map(
+                (a) => `
+                <label class="addon-item">
+                  <input type="checkbox" value="${a.id}" ${store.addons.includes(a.id) ? 'checked' : ''} />
+                  <div class="addon-info">
+                    <strong>${a.name}</strong>
+                    <span>${a.desc}</span>
+                  </div>
+                  <div class="addon-price">+${formatINR(a.price)}</div>
+                </label>
+              `
+              ).join('')}
+            </div>
+
+            <div class="tariff-lines">
+              <div class="tariff-row"><span id="detailRoomLabel"></span><strong id="detailRoomSub"></strong></div>
+              <div class="tariff-row"><span>Curated Add-Ons</span><strong id="detailAddonsSub"></strong></div>
+              <div class="tariff-row"><span>Taxes &amp; GST (18%)</span><strong id="detailGst"></strong></div>
+            </div>
+
+            <div class="tariff-total">
+              <span>Total Stay</span>
+              <strong id="detailTotal"></strong>
+            </div>
+
+            <button type="button" id="reserveSuiteBtn" class="btn-pill btn-brass" style="width:100%;padding-block:15px;">
+              <span>Reserve This Suite</span>
+              <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+  `;
+
+  renderTotals();
+  appRoot.querySelectorAll('.addon-item input').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const checked = Array.from(appRoot.querySelectorAll('.addon-item input:checked')).map((i) => i.value);
+      saveStore({ addons: checked });
+      renderTotals();
+    });
+  });
+
+  document.getElementById('reserveSuiteBtn').addEventListener('click', () => {
+    navigate('/booking');
+  });
+
+  appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
+    tile.addEventListener('click', () => openLightbox(tile.dataset.lightboxSrc, tile.dataset.lightboxCap));
+  });
+}
+
+function renderExperiences() {
+  document.title = 'Dining & Experiences — Luna Park Pondicherry';
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Experiences &amp; Dining</span></div>
+        <span class="eyebrow">Pondicherry Immersion</span>
+        <h1>From Dawn Promenade<br />to <em>Nocturne</em> Cocktails</h1>
+        <p class="page-hero-sub">Coastal Franco-Tamil gastronomy, moonlit rooftop pours, and restorative Ayurvedic rituals crafted around Pondicherry’s unhurried rhythm.</p>
+      </div>
+    </section>
+
+    <section class="experiences-section section-pad" id="dining">
+      <div class="container">
+        <div class="exp-grid" data-stagger="110" data-stagger-base="40">
+          ${EXPERIENCES.map(
+            (ex) => `
+            <article class="exp-card" data-reveal="scale">
+              <div class="exp-media">
+                <img src="${ex.image}" alt="${ex.alt}" loading="lazy" />
+                <span class="exp-index">${ex.index}</span>
+              </div>
+              <div class="exp-body">
+                <span class="exp-kicker">${ex.kicker}</span>
+                <h2 class="exp-title">${ex.title}</h2>
+                <p class="exp-desc">${ex.desc}</p>
+                <p class="exp-desc" style="opacity:0.62;font-size:13.5px;">${ex.details}</p>
+              </div>
+            </article>
+          `
+          ).join('')}
+        </div>
+        <div style="margin-top:48px;text-align:center;">
+          <a href="/stays" data-link class="btn-pill btn-brass" style="padding:14px 30px;">
+            <span>Pair With a Sanctuary Stay</span>
+            <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderBooking() {
+  document.title = 'Checkout & Guest Details — Luna Park Pondicherry';
+  const b = getBreakdown();
+
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb">
+          <a href="/" data-link>Home</a> <span>/</span>
+          <a href="/stays/${b.suite.slug}" data-link>${b.suite.name}</a> <span>/</span>
+          <span>Checkout</span>
+        </div>
+        <span class="eyebrow">Reservation &amp; Payment</span>
+        <h1>Complete Your <em>Sanctuary</em> Booking</h1>
+        <p class="page-hero-sub">Review your Pondicherry stay summary and proceed to Cashfree Sandbox checkout.</p>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad">
+      <div class="container">
+        <div class="checkout-grid">
+          <div class="checkout-card">
+            <h2>Guest Details</h2>
+            <p style="font-size:14px;color:var(--ink-muted);margin:0;">Confirmation &amp; White Town arrival instructions will be sent to these details.</p>
+
+            <form id="checkoutForm" novalidate>
+              <div class="checkout-form-grid">
+                <div class="light-field">
+                  <label for="coName">Full Name</label>
+                  <input type="text" id="coName" value="${store.customer.name}" placeholder="e.g. Meera Krishnan" required />
+                  <span class="field-error" id="coErrName"></span>
+                </div>
+                <div class="light-field">
+                  <label for="coEmail">Email Address</label>
+                  <input type="email" id="coEmail" value="${store.customer.email}" placeholder="meera@example.com" required />
+                  <span class="field-error" id="coErrEmail"></span>
+                </div>
+                <div class="light-field">
+                  <label for="coPhone">Mobile / WhatsApp</label>
+                  <input type="tel" id="coPhone" value="${store.customer.phone}" placeholder="+91 98400 12345" required />
+                  <span class="field-error" id="coErrPhone"></span>
+                </div>
+                <div class="light-field">
+                  <label for="coArrival">Estimated Arrival</label>
+                  <select id="coArrival">
+                    <option ${store.customer.arrivalTime === '2:00 PM (Standard)' ? 'selected' : ''}>2:00 PM (Standard)</option>
+                    <option ${store.customer.arrivalTime === '11:00 AM (Early Check-In Request)' ? 'selected' : ''}>11:00 AM (Early Check-In Request)</option>
+                    <option ${store.customer.arrivalTime === '6:00 PM (Evening Twilight)' ? 'selected' : ''}>6:00 PM (Evening Twilight)</option>
+                    <option ${store.customer.arrivalTime === 'After 9:00 PM (Late Arrival)' ? 'selected' : ''}>After 9:00 PM (Late Arrival)</option>
+                  </select>
+                </div>
+                <div class="light-field full">
+                  <label for="coRequests">Special Requests</label>
+                  <textarea id="coRequests" rows="3" placeholder="Dietary preferences, honeymoon setup, or Chennai airport pickup flight number...">${store.customer.requests}</textarea>
+                </div>
+              </div>
+
+              <div style="margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+                <button type="submit" id="proceedPayBtn" class="btn-pill btn-brass" style="padding:14px 30px;">
+                  <span>Proceed to Payment · ${formatINR(b.total)}</span>
+                  <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+                </button>
+                <span style="font-size:12.5px;color:var(--ink-muted);">Secured via Cashfree PG (Sandbox Mode)</span>
+              </div>
+            </form>
+          </div>
+
+          <aside class="summary-card" aria-label="Reservation summary">
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Reservation Summary</span>
+            <h3 style="font-family:var(--font-display);font-size:1.75rem;font-weight:500;margin:8px 0 4px;">${b.suite.name}</h3>
+            <p style="font-size:13.5px;color:var(--ink-muted);margin:0 0 18px;">
+              ${store.checkIn} → ${store.checkOut} · ${b.nights} Night${b.nights > 1 ? 's' : ''} · ${store.guests}
+            </p>
+
+            <div class="tariff-lines">
+              <div class="tariff-row"><span>${formatINR(b.suite.rate)} × ${b.nights} night${b.nights > 1 ? 's' : ''}</span><strong>${formatINR(b.roomSubtotal)}</strong></div>
+              ${b.selectedAddons.map((a) => `<div class="tariff-row"><span>${a.name}</span><strong>${formatINR(a.price)}</strong></div>`).join('')}
+              <div class="tariff-row"><span>Taxes &amp; GST (18%)</span><strong>${formatINR(b.gst)}</strong></div>
+            </div>
+
+            <div class="tariff-total">
+              <span>Total Payable</span>
+              <strong>${formatINR(b.total)}</strong>
+            </div>
+
+            <a href="/stays/${b.suite.slug}" data-link style="font-size:13px;color:var(--terracotta);font-weight:500;">← Edit Suite or Add-Ons</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+  `;
+
+  document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('coName').value.trim();
+    const email = document.getElementById('coEmail').value.trim();
+    const phone = document.getElementById('coPhone').value.trim();
+    const arrivalTime = document.getElementById('coArrival').value;
+    const requests = document.getElementById('coRequests').value.trim();
+
+    document.getElementById('coErrName').textContent = '';
+    document.getElementById('coErrEmail').textContent = '';
+    document.getElementById('coErrPhone').textContent = '';
+
+    let valid = true;
+    if (name.length < 2) {
+      document.getElementById('coErrName').textContent = 'Please enter your full name.';
+      valid = false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      document.getElementById('coErrEmail').textContent = 'Please enter a valid email address.';
+      valid = false;
+    }
+    if (phone.replace(/\D/g, '').length < 10) {
+      document.getElementById('coErrPhone').textContent = 'Please enter a valid 10-digit mobile number.';
+      valid = false;
+    }
+    if (!valid) return;
+
+    const customer = { name, email, phone, arrivalTime, requests };
+    saveStore({ customer });
+
+    const btn = document.getElementById('proceedPayBtn');
+    const origText = btn.innerHTML;
+    btn.disabled = true;
+    btn.querySelector('span').textContent = 'Creating Order…';
+
+    try {
+      const res = await fetch('/api/payments/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          suiteSlug: b.suite.slug,
+          checkIn: store.checkIn,
+          checkOut: store.checkOut,
+          guests: store.guests,
+          addons: store.addons,
+          customer,
+        }),
+      });
+      const orderData = await res.json();
+      if (!res.ok) throw new Error(orderData.error || 'Could not initialize payment');
+
+      saveStore({ lastOrder: orderData });
+
+      if (orderData.mode === 'cashfree' && typeof window.Cashfree === 'function') {
+        const cashfree = window.Cashfree({ mode: orderData.env || 'sandbox' });
+        await cashfree.checkout({
+          paymentSessionId: orderData.payment_session_id,
+          redirectTarget: '_self',
+        });
+        return;
+      }
+
+      const demoOutcome = await openCfDemoSheet({
+        orderId: orderData.order_id,
+        amount: orderData.order_amount,
+        suiteName: b.suite.name,
+        customer,
+      });
+
+      if (!demoOutcome) {
+        btn.disabled = false;
+        btn.innerHTML = origText;
+        return;
+      }
+
+      const verifyRes = await fetch('/api/payments/verify-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order_id: orderData.order_id,
+          demo_outcome: demoOutcome.status,
+          demo_method: demoOutcome.method,
+        }),
+      });
+      const verification = await verifyRes.json();
+      saveStore({ lastVerification: verification });
+      navigate(`/booking/status?order_id=${encodeURIComponent(orderData.order_id)}&status=${encodeURIComponent(verification.order_status)}`);
+    } catch (err) {
+      showToast('Payment Notice', err.message || 'Unable to reach payment gateway.');
+      btn.disabled = false;
+      btn.innerHTML = origText;
+    }
+  });
+}
+
+async function renderBookingStatus() {
+  document.title = 'Booking Confirmation — Luna Park Pondicherry';
+  const qs = new URLSearchParams(window.location.search);
+  const orderId = qs.get('order_id') || store.lastOrder?.order_id || 'LP-DEMO-0000';
+  let verification = store.lastVerification;
+
+  if (qs.get('order_id') && (!verification || verification.order_id !== orderId)) {
+    try {
+      const res = await fetch('/api/payments/verify-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: orderId, demo_outcome: qs.get('status') || undefined }),
+      });
+      if (res.ok) {
+        verification = await res.json();
+        saveStore({ lastVerification: verification });
+      }
+    } catch {}
+  }
+
+  const isPaid = (verification?.order_status || qs.get('status')) === 'PAID';
+  const bookingId = store.lastOrder?.booking_id || 'LP-PDY-8492';
+  const b = getBreakdown();
+
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Booking Status</span></div>
+        <span class="eyebrow">${isPaid ? 'Reservation Confirmed' : 'Payment Attention Needed'}</span>
+        <h1>${isPaid ? 'We Await You in <em>Pondicherry</em>' : 'Payment Was Not <em>Completed</em>'}</h1>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad">
+      <div class="container">
+        <div class="status-card">
+          <div class="status-pill ${isPaid ? 'is-paid' : 'is-failed'}">
+            <span>${isPaid ? '● Confirmed' : '● Payment Failed'}</span>
+          </div>
+          <h2 style="font-family:var(--font-display);font-size:2.1rem;font-weight:500;margin:0 0 8px;">
+            Booking ID: ${bookingId}
+          </h2>
+          <p style="font-size:14.5px;color:var(--ink-muted);margin:0 0 24px;">
+            Order Reference: <strong>${orderId}</strong> · Method: ${verification?.payment_method || 'Cashfree Sandbox'}
+          </p>
+
+          <div class="tariff-lines">
+            <div class="tariff-row"><span>Guest</span><strong>${store.customer.name || 'Valued Guest'} (${store.customer.phone || '—'})</strong></div>
+            <div class="tariff-row"><span>Suite</span><strong>${b.suite.name}</strong></div>
+            <div class="tariff-row"><span>Dates</span><strong>${store.checkIn} → ${store.checkOut} (${b.nights} Nights)</strong></div>
+            ${b.selectedAddons.map((a) => `<div class="tariff-row"><span>${a.name}</span><strong>${formatINR(a.price)}</strong></div>`).join('')}
+            <div class="tariff-row"><span>Taxes &amp; GST (18%)</span><strong>${formatINR(b.gst)}</strong></div>
+          </div>
+
+          <div class="tariff-total">
+            <span>${isPaid ? 'Amount Paid' : 'Amount Due'}</span>
+            <strong>${formatINR(store.lastOrder?.order_amount || b.total)}</strong>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            ${
+              isPaid
+                ? `<a href="/" data-link class="btn-pill btn-brass"><span>Back to Home</span></a>
+                   <a href="/experiences" data-link class="btn-pill btn-outline-light"><span>Explore Experiences</span></a>`
+                : `<a href="/booking" data-link class="btn-pill btn-brass"><span>Retry Payment</span></a>
+                   <a href="/" data-link class="btn-pill btn-outline-light"><span>Back to Home</span></a>`
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderRoute() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  updateActiveNav(path);
+
+  if (path === '/') {
+    renderHome();
+  } else if (path === '/stays') {
+    renderStays();
+  } else if (path.startsWith('/stays/')) {
+    renderSuiteDetail(path.replace('/stays/', ''));
+  } else if (path === '/experiences') {
+    renderExperiences();
+  } else if (path === '/booking') {
+    renderBooking();
+  } else if (path === '/booking/status') {
+    renderBookingStatus();
+  } else {
+    renderHome();
+  }
+
+  initMotionForView();
+}
+
+/* Footer Concierge Form */
+const footerForm = document.getElementById('conciergeForm');
+if (footerForm) {
+  footerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('guestName').value.trim();
+    const phone = document.getElementById('guestPhone').value.trim();
+    const dates = document.getElementById('stayDates').value.trim();
+    document.getElementById('errName').textContent = '';
+    document.getElementById('errPhone').textContent = '';
+    document.getElementById('errDates').textContent = '';
+
+    let ok = true;
+    if (name.length < 2) {
+      document.getElementById('errName').textContent = 'Please enter your full name.';
+      ok = false;
+    }
+    if (phone.replace(/\D/g, '').length < 8) {
+      document.getElementById('errPhone').textContent = 'Please enter a valid phone or WhatsApp number.';
+      ok = false;
+    }
+    if (dates.length < 3) {
+      document.getElementById('errDates').textContent = 'Please share your preferred stay dates.';
+      ok = false;
+    }
+    if (!ok) return;
+
+    const suite = document.getElementById('suitePref').value.split(' (')[0];
+    showToast('Concierge Request Received', `Thank you, ${name}. Your ${suite} inquiry for ${dates} is with our Pondicherry concierge.`);
+    footerForm.reset();
+  });
+}
+
+renderRoute();

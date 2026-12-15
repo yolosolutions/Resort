@@ -1,0 +1,11 @@
+{
+  "name": "luna-park-resort-pondicherry",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Luna Park Resort (Pondicherry) multi-page booking web app with Cashfree Sandbox PG and Cloudflare Workers Static Assets.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}
