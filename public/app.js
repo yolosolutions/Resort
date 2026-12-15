@@ -74,9 +74,42 @@ if (!reducedMotion && typeof window.Lenis !== 'undefined') {
 
 const appRoot = document.getElementById('appRoot');
 const header = document.getElementById('siteHeader');
+const navProgressBar = document.getElementById('navProgressBar');
+const routeCurtain = document.getElementById('routeCurtain');
+const routeCurtainEyebrow = document.getElementById('routeCurtainEyebrow');
+const routeCurtainTitle = document.getElementById('routeCurtainTitle');
+const initialLoader = document.getElementById('initialLoader');
+
+function getRouteLoaderMeta(pathname) {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  if (p === '/') return { eyebrow: 'White Town · Puducherry', title: 'Luna Park <em>Sanctuary</em>' };
+  if (p === '/stays') return { eyebrow: '24 Private Suites & Villas', title: 'Stays &amp; <em>Suites</em>' };
+  if (p.startsWith('/stays/')) {
+    const slug = p.replace('/stays/', '');
+    const suite = SUITES.find((s) => s.slug === slug);
+    if (suite) return { eyebrow: suite.badge, title: suite.name };
+  }
+  if (p === '/experiences') return { eyebrow: 'Pondicherry Immersion', title: 'Curated <em>Rituals</em>' };
+  if (p === '/dining') return { eyebrow: 'Coastal Franco-Tamil', title: 'Le Jardin &amp; <em>Nocturne</em>' };
+  if (p === '/gallery') return { eyebrow: 'Visual Journal', title: 'Nine <em>Frames</em>' };
+  if (p === '/location') return { eyebrow: '11.9341° N · 79.8306° E', title: 'White Town <em>Coast</em>' };
+  if (p === '/booking') return { eyebrow: 'Reservation & Payment', title: 'Sanctuary <em>Checkout</em>' };
+  if (p === '/booking/status') return { eyebrow: 'Reservation Dossier', title: 'Booking <em>Status</em>' };
+  return { eyebrow: 'Luna Park — Pondicherry', title: 'Moonlit <em>Sanctuary</em>' };
+}
 const toast = document.getElementById('inquiryToast');
 const toastMsg = document.getElementById('toastMessage');
 let toastTimer;
+
+/* Branded Initial Preloader (unhurried reveal on page load, respects reduced-motion) */
+(function initPreloader() {
+  if (!initialLoader) return;
+  if (reducedMotion) {
+    initialLoader.classList.add('is-done');
+    return;
+  }
+  setTimeout(() => initialLoader.classList.add('is-done'), 1350);
+})();
 
 function showToast(title, msg) {
   const strong = toast.querySelector('strong');
@@ -221,7 +254,7 @@ function initMotionForView() {
   updateOnScroll();
 }
 
-/* Navigation & Routing */
+/* Navigation & Routing with Smooth Transition & Progress Bar */
 function navigate(to) {
   const targetUrl = new URL(to, window.location.origin);
   const currentUrl = new URL(window.location.href);
@@ -236,21 +269,51 @@ function navigate(to) {
     return;
   }
 
-  window.history.pushState({}, '', targetUrl.pathname + targetUrl.search + targetUrl.hash);
-  renderRoute();
+  if (navProgressBar && !reducedMotion) {
+    navProgressBar.classList.remove('is-complete');
+    navProgressBar.classList.add('is-active');
+  }
+  if (!reducedMotion) {
+    const meta = getRouteLoaderMeta(targetUrl.pathname);
+    if (routeCurtainEyebrow) routeCurtainEyebrow.textContent = meta.eyebrow;
+    if (routeCurtainTitle) routeCurtainTitle.innerHTML = meta.title;
+    appRoot.classList.add('is-transitioning');
+    if (routeCurtain) routeCurtain.classList.add('is-active');
+  }
 
-  if (targetUrl.hash) {
+  const commitNav = () => {
+    window.history.pushState({}, '', targetUrl.pathname + targetUrl.search + targetUrl.hash);
+    renderRoute();
+
+    if (targetUrl.hash) {
+      setTimeout(() => {
+        const el = document.getElementById(targetUrl.hash.slice(1));
+        if (el) {
+          el.querySelectorAll('[data-reveal]').forEach((n) => n.classList.add('is-in'));
+          if (lenis) lenis.scrollTo(el, { offset: -24 });
+          else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
+      }, 100);
+    } else {
+      if (lenis) lenis.scrollTo(0, { immediate: true });
+      else window.scrollTo(0, 0);
+    }
+
     setTimeout(() => {
-      const el = document.getElementById(targetUrl.hash.slice(1));
-      if (el) {
-        el.querySelectorAll('[data-reveal]').forEach((n) => n.classList.add('is-in'));
-        if (lenis) lenis.scrollTo(el, { offset: -24 });
-        else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      appRoot.classList.remove('is-transitioning');
+      if (routeCurtain) routeCurtain.classList.remove('is-active');
+      if (navProgressBar) {
+        navProgressBar.classList.remove('is-active');
+        navProgressBar.classList.add('is-complete');
+        setTimeout(() => navProgressBar.classList.remove('is-complete'), 350);
       }
-    }, 80);
+    }, reducedMotion ? 0 : 220);
+  };
+
+  if (reducedMotion) {
+    commitNav();
   } else {
-    if (lenis) lenis.scrollTo(0, { immediate: true });
-    else window.scrollTo(0, 0);
+    setTimeout(commitNav, 460);
   }
 }
 
@@ -372,6 +435,9 @@ document.getElementById('cfSimSuccess').addEventListener('click', () => {
 });
 document.getElementById('cfSimFail').addEventListener('click', () => {
   closeCfModal({ status: 'FAILED', method: 'Sandbox Simulated Failure' });
+});
+document.getElementById('cfSimWebhook').addEventListener('click', () => {
+  closeCfModal({ status: 'WEBHOOK_DEMO', method: 'Cashfree Sandbox Webhook' });
 });
 
 /* VIEWS */
@@ -713,6 +779,8 @@ function renderSuiteDetail(slug) {
     document.getElementById('detailAddonsSub').textContent = formatINR(b.addonsTotal);
     document.getElementById('detailGst').textContent = formatINR(b.gst);
     document.getElementById('detailTotal').textContent = formatINR(b.total);
+    const stickyTotal = document.getElementById('stickyDetailTotal');
+    if (stickyTotal) stickyTotal.textContent = formatINR(b.total);
   };
 
   appRoot.innerHTML = `
@@ -729,19 +797,19 @@ function renderSuiteDetail(slug) {
       </div>
     </section>
 
-    <section class="section-sand section-pad">
+    <section class="section-sand section-pad has-sticky-bar">
       <div class="container">
         <div class="detail-grid">
           <div>
             <div class="detail-gallery">
-              <div class="detail-gallery-main" data-lightbox-src="${suite.gallery[0].src}" data-lightbox-cap="${suite.gallery[0].caption}">
+              <div class="detail-gallery-main skeleton-wrap" data-lightbox-src="${suite.gallery[0].src}" data-lightbox-cap="${suite.gallery[0].caption}">
                 <img src="${suite.gallery[0].src}" alt="${suite.gallery[0].caption}" />
               </div>
               ${suite.gallery
                 .slice(1)
                 .map(
                   (g) => `
-                <div class="detail-gallery-sub" data-lightbox-src="${g.src}" data-lightbox-cap="${g.caption}">
+                <div class="detail-gallery-sub skeleton-wrap" data-lightbox-src="${g.src}" data-lightbox-cap="${g.caption}">
                   <img src="${g.src}" alt="${g.caption}" loading="lazy" />
                 </div>
               `
@@ -771,7 +839,7 @@ function renderSuiteDetail(slug) {
               ${ADDONS.map(
                 (a) => `
                 <label class="addon-item">
-                  <input type="checkbox" value="${a.id}" ${store.addons.includes(a.id) ? 'checked' : ''} />
+                  <input type="checkbox" value="${a.id}" data-addon-name="${a.name}" ${store.addons.includes(a.id) ? 'checked' : ''} />
                   <div class="addon-info">
                     <strong>${a.name}</strong>
                     <span>${a.desc}</span>
@@ -801,7 +869,24 @@ function renderSuiteDetail(slug) {
         </div>
       </div>
     </section>
+
+    <div class="mobile-sticky-bar" aria-label="Mobile stay summary">
+      <div>
+        <div style="font-size:11px;opacity:0.7;text-transform:uppercase;letter-spacing:0.1em;">Total incl. GST</div>
+        <strong id="stickyDetailTotal" style="font-family:var(--font-display);font-size:1.45rem;color:var(--brass);"></strong>
+      </div>
+      <button type="button" id="stickyReserveBtn" class="btn-pill btn-brass" style="padding:11px 20px;">
+        <span>Reserve Suite</span>
+        <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+      </button>
+    </div>
   `;
+
+  appRoot.querySelectorAll('.skeleton-wrap img').forEach((img) => {
+    const markLoaded = () => img.parentElement?.classList.add('is-loaded');
+    if (img.complete) markLoaded();
+    else img.addEventListener('load', markLoaded, { once: true });
+  });
 
   renderTotals();
   appRoot.querySelectorAll('.addon-item input').forEach((cb) => {
@@ -809,12 +894,15 @@ function renderSuiteDetail(slug) {
       const checked = Array.from(appRoot.querySelectorAll('.addon-item input:checked')).map((i) => i.value);
       saveStore({ addons: checked });
       renderTotals();
+      showToast(
+        cb.checked ? 'Add-On Applied' : 'Add-On Removed',
+        cb.checked ? `${cb.dataset.addonName} added to your Pondicherry stay.` : `${cb.dataset.addonName} removed from your stay.`
+      );
     });
   });
 
-  document.getElementById('reserveSuiteBtn').addEventListener('click', () => {
-    navigate('/booking');
-  });
+  document.getElementById('reserveSuiteBtn').addEventListener('click', () => navigate('/booking'));
+  document.getElementById('stickyReserveBtn').addEventListener('click', () => navigate('/booking'));
 
   appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
     tile.addEventListener('click', () => openLightbox(tile.dataset.lightboxSrc, tile.dataset.lightboxCap));
@@ -879,10 +967,15 @@ function renderBooking() {
         <span class="eyebrow">Reservation &amp; Payment</span>
         <h1>Complete Your <em>Sanctuary</em> Booking</h1>
         <p class="page-hero-sub">Review your Pondicherry stay summary and proceed to Cashfree Sandbox checkout.</p>
+        <div class="booking-steps" aria-label="Booking progress">
+          <span class="booking-step is-done">1. Stay &amp; Add-Ons</span>
+          <span class="booking-step is-current">2. Guest Details</span>
+          <span class="booking-step">3. Payment</span>
+        </div>
       </div>
     </section>
 
-    <section class="section-sand section-pad">
+    <section class="section-sand section-pad has-sticky-bar">
       <div class="container">
         <div class="checkout-grid">
           <div class="checkout-card">
@@ -954,7 +1047,22 @@ function renderBooking() {
         </div>
       </div>
     </section>
+
+    <div class="mobile-sticky-bar" aria-label="Mobile checkout summary">
+      <div>
+        <div style="font-size:11px;opacity:0.7;text-transform:uppercase;letter-spacing:0.1em;">Total Payable</div>
+        <strong style="font-family:var(--font-display);font-size:1.45rem;color:var(--brass);">${formatINR(b.total)}</strong>
+      </div>
+      <button type="button" id="stickyProceedBtn" class="btn-pill btn-brass" style="padding:11px 20px;">
+        <span>Proceed to Pay</span>
+        <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+      </button>
+    </div>
   `;
+
+  document.getElementById('stickyProceedBtn').addEventListener('click', () => {
+    document.getElementById('checkoutForm').requestSubmit();
+  });
 
   document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1031,6 +1139,23 @@ function renderBooking() {
         return;
       }
 
+      if (demoOutcome.status === 'WEBHOOK_DEMO') {
+        showToast('Order Created', `Firing Cashfree webhook for ${orderData.order_id}…`);
+        await fetch('/api/webhooks/cashfree', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'PAYMENT_SUCCESS_WEBHOOK',
+            data: {
+              order: { order_id: orderData.order_id, order_amount: orderData.order_amount },
+              payment: { cf_payment_id: `WH_${Date.now()}`, payment_group: 'UPI (Sandbox Webhook)' },
+            },
+          }),
+        });
+        navigate(`/booking/status?order_id=${encodeURIComponent(orderData.order_id)}&verify=1`);
+        return;
+      }
+
       const verifyRes = await fetch('/api/payments/verify-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1042,7 +1167,7 @@ function renderBooking() {
       });
       const verification = await verifyRes.json();
       saveStore({ lastVerification: verification });
-      navigate(`/booking/status?order_id=${encodeURIComponent(orderData.order_id)}&status=${encodeURIComponent(verification.order_status)}`);
+      navigate(`/booking/status?order_id=${encodeURIComponent(orderData.order_id)}&verify=1&status=${encodeURIComponent(verification.order_status)}`);
     } catch (err) {
       showToast('Payment Notice', err.message || 'Unable to reach payment gateway.');
       btn.disabled = false;
@@ -1051,19 +1176,104 @@ function renderBooking() {
   });
 }
 
+function downloadIcs({ bookingId, suiteName, checkIn, checkOut }) {
+  const clean = (d) => String(d || '').replace(/-/g, '');
+  const dtStart = `${clean(checkIn)}T140000`;
+  const dtEnd = `${clean(checkOut)}T110000`;
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Luna Park Resort//Pondicherry//EN',
+    'BEGIN:VEVENT',
+    `UID:${bookingId}@lunaparkpondicherry.com`,
+    `DTSTAMP:${clean(new Date().toISOString().slice(0, 10))}T090000Z`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
+    `SUMMARY:Luna Park Resort Pondicherry — ${suiteName} (${bookingId})`,
+    'LOCATION:14 Rue Romain Rolland, White Town, Puducherry 605001, India',
+    `DESCRIPTION:Reservation ${bookingId} confirmed. Check-in 2:00 PM / Check-out 11:00 AM. Concierge: +91 413 222 0190.`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Luna-Park-${bookingId}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 async function renderBookingStatus() {
   document.title = 'Booking Confirmation — Luna Park Pondicherry';
   const qs = new URLSearchParams(window.location.search);
   const orderId = qs.get('order_id') || store.lastOrder?.order_id || 'LP-DEMO-0000';
+  const shouldVerify = qs.get('verify') === '1';
+
   let verification = store.lastVerification;
 
-  if (qs.get('order_id') && (!verification || verification.order_id !== orderId)) {
+  if (shouldVerify && orderId !== 'LP-DEMO-0000') {
+    appRoot.innerHTML = `
+      <section class="page-hero">
+        <div class="container">
+          <span class="eyebrow">Real-Time Verification</span>
+          <h1>Confirming Your <em>Suite Reservation</em>…</h1>
+        </div>
+      </section>
+      <section class="section-sand section-pad">
+        <div class="container">
+          <div class="verify-box">
+            <div class="skeleton-wrap" style="height:8px;border-radius:999px;margin-bottom:22px;"></div>
+            <h2 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:0 0 8px;">Verifying with Cashfree PG</h2>
+            <p style="font-size:14px;color:var(--ink-muted);margin:0;">Order Reference: <strong>${orderId}</strong></p>
+            <div class="verify-steps">
+              <div class="verify-step is-active" id="vStep1">✓ Order Created</div>
+              <div class="verify-step" id="vStep2">● Verifying Payment Status…</div>
+              <div class="verify-step" id="vStep3">○ Locking Suite Inventory</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    `;
+
+    showToast('Order Created', 'Verifying payment status with Cashfree…');
+
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/status`);
+        if (res.ok) {
+          const data = await res.json();
+          verification = data;
+          if (data.order_status === 'PAID' || data.order_status === 'FAILED') {
+            saveStore({ lastVerification: data });
+            break;
+          }
+        }
+      } catch {}
+      await new Promise((r) => setTimeout(r, reducedMotion ? 120 : 320));
+    }
+
+    const v2 = document.getElementById('vStep2');
+    const v3 = document.getElementById('vStep3');
+    if (v2) {
+      v2.classList.add('is-active');
+      v2.textContent = '✓ Payment Verified';
+    }
+    if ((verification?.order_status || qs.get('status')) === 'PAID') {
+      showToast('Payment Verified', 'Locking your Pondicherry suite…');
+      await new Promise((r) => setTimeout(r, reducedMotion ? 100 : 280));
+      if (v3) {
+        v3.classList.add('is-active');
+        v3.textContent = '✓ Suite Locked';
+      }
+      showToast('Suite Locked', `Reservation ${verification?.booking_id || store.lastOrder?.booking_id || 'LP-PDY-8492'} confirmed.`);
+    }
+  } else if (qs.get('order_id') && (!verification || verification.order_id !== orderId)) {
     try {
-      const res = await fetch('/api/payments/verify-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_id: orderId, demo_outcome: qs.get('status') || undefined }),
-      });
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/status`);
       if (res.ok) {
         verification = await res.json();
         saveStore({ lastVerification: verification });
@@ -1072,15 +1282,29 @@ async function renderBookingStatus() {
   }
 
   const isPaid = (verification?.order_status || qs.get('status')) === 'PAID';
-  const bookingId = store.lastOrder?.booking_id || 'LP-PDY-8492';
+  const bookingId = verification?.booking_id || store.lastOrder?.booking_id || 'LP-PDY-8492';
   const b = getBreakdown();
+  const paymentRef = verification?.payment_reference || orderId;
+  const waText = encodeURIComponent(
+    `Hello Luna Park Concierge, my reservation ${bookingId} (${b.suite.name}, ${store.checkIn} to ${store.checkOut}) is confirmed. Order: ${orderId}.`
+  );
 
   appRoot.innerHTML = `
-    <section class="page-hero">
+    <section class="${isPaid ? 'booked-hero' : 'failed-hero'}">
       <div class="container">
-        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Booking Status</span></div>
-        <span class="eyebrow">${isPaid ? 'Reservation Confirmed' : 'Payment Attention Needed'}</span>
-        <h1>${isPaid ? 'We Await You in <em>Pondicherry</em>' : 'Payment Was Not <em>Completed</em>'}</h1>
+        <div class="breadcrumb no-print"><a href="/" data-link>Home</a> <span>/</span> <span>Booking Status</span></div>
+        ${
+          isPaid
+            ? `<div class="booked-check" aria-hidden="true">
+                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+               </div>
+               <div class="booked-badge">● Reservation Confirmed · Booked</div>
+               <h1>We Await You in <em>Pondicherry</em></h1>
+               <p class="page-hero-sub" style="color:rgba(247,243,235,0.85);">Your suite is locked and our White Town concierge has prepared your arrival dossier.</p>`
+            : `<span class="eyebrow">Payment Incomplete</span>
+               <h1>Payment Was Not <em>Completed</em></h1>
+               <p class="page-hero-sub">Your dates, suite, add-ons, and guest details remain saved below so you can retry immediately.</p>`
+        }
       </div>
     </section>
 
@@ -1088,34 +1312,37 @@ async function renderBookingStatus() {
       <div class="container">
         <div class="status-card">
           <div class="status-pill ${isPaid ? 'is-paid' : 'is-failed'}">
-            <span>${isPaid ? '● Confirmed' : '● Payment Failed'}</span>
+            <span>${isPaid ? '● Confirmed · Official Reservation Card' : '● Payment Failed / Cancelled'}</span>
           </div>
           <h2 style="font-family:var(--font-display);font-size:2.1rem;font-weight:500;margin:0 0 8px;">
             Booking ID: ${bookingId}
           </h2>
-          <p style="font-size:14.5px;color:var(--ink-muted);margin:0 0 24px;">
-            Order Reference: <strong>${orderId}</strong> · Method: ${verification?.payment_method || 'Cashfree Sandbox'}
+          <p style="font-size:14px;color:var(--ink-muted);margin:0 0 24px;">
+            Payment Ref: <strong>${paymentRef}</strong> · Method: ${verification?.payment_method || 'Cashfree Sandbox'}
           </p>
 
           <div class="tariff-lines">
             <div class="tariff-row"><span>Guest</span><strong>${store.customer.name || 'Valued Guest'} (${store.customer.phone || '—'})</strong></div>
             <div class="tariff-row"><span>Suite</span><strong>${b.suite.name}</strong></div>
-            <div class="tariff-row"><span>Dates</span><strong>${store.checkIn} → ${store.checkOut} (${b.nights} Nights)</strong></div>
+            <div class="tariff-row"><span>Check-In / Check-Out</span><strong>${store.checkIn} → ${store.checkOut} (${b.nights} Nights)</strong></div>
             ${b.selectedAddons.map((a) => `<div class="tariff-row"><span>${a.name}</span><strong>${formatINR(a.price)}</strong></div>`).join('')}
             <div class="tariff-row"><span>Taxes &amp; GST (18%)</span><strong>${formatINR(b.gst)}</strong></div>
           </div>
 
           <div class="tariff-total">
-            <span>${isPaid ? 'Amount Paid' : 'Amount Due'}</span>
-            <strong>${formatINR(store.lastOrder?.order_amount || b.total)}</strong>
+            <span>${isPaid ? 'Total Paid (INR)' : 'Amount Due (INR)'}</span>
+            <strong>${formatINR(verification?.order_amount || store.lastOrder?.order_amount || b.total)}</strong>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+          <div class="no-print" style="display:flex;flex-wrap:wrap;gap:12px;">
             ${
               isPaid
-                ? `<a href="/" data-link class="btn-pill btn-brass"><span>Back to Home</span></a>
-                   <a href="/experiences" data-link class="btn-pill btn-outline-light"><span>Explore Experiences</span></a>`
-                : `<a href="/booking" data-link class="btn-pill btn-brass"><span>Retry Payment</span></a>
+                ? `<button type="button" id="printVoucherBtn" class="btn-pill btn-brass"><span>Download / Print Voucher</span></button>
+                   <button type="button" id="addCalBtn" class="btn-pill btn-outline-light"><span>Add to Calendar (.ics)</span></button>
+                   <a href="https://wa.me/914132220190?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light"><span>Message Concierge on WhatsApp</span></a>
+                   <a href="/" data-link class="btn-pill btn-outline-light"><span>Back to Home</span></a>`
+                : `<a href="/booking" data-link class="btn-pill btn-brass"><span>Retry Payment</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
+                   <a href="/stays/${b.suite.slug}" data-link class="btn-pill btn-outline-light"><span>Review Suite</span></a>
                    <a href="/" data-link class="btn-pill btn-outline-light"><span>Back to Home</span></a>`
             }
           </div>
@@ -1123,6 +1350,22 @@ async function renderBookingStatus() {
       </div>
     </section>
   `;
+
+  const printBtn = document.getElementById('printVoucherBtn');
+  if (printBtn) {
+    printBtn.addEventListener('click', () => {
+      showToast('Voucher Ready', 'Opening print / PDF voucher dialog…');
+      window.print();
+    });
+  }
+
+  const calBtn = document.getElementById('addCalBtn');
+  if (calBtn) {
+    calBtn.addEventListener('click', () => {
+      downloadIcs({ bookingId, suiteName: b.suite.name, checkIn: store.checkIn, checkOut: store.checkOut });
+      showToast('Calendar Event Saved', `Luna-Park-${bookingId}.ics downloaded for your Pondicherry stay.`);
+    });
+  }
 }
 
 function renderDining() {

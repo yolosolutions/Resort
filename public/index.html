@@ -12,6 +12,27 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <div class="initial-loader" id="initialLoader" aria-hidden="true">
+    <div class="loader-crest">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <div class="loader-sub">White Town · Puducherry</div>
+      <div class="loader-wordmark">Luna Park <em>Sanctuary</em></div>
+      <div class="loader-rule"></div>
+    </div>
+  </div>
+  <div class="nav-progress" id="navProgressBar" aria-hidden="true"></div>
+  <div class="route-curtain" id="routeCurtain" aria-hidden="true">
+    <div class="loader-crest">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <div class="loader-sub" id="routeCurtainEyebrow">Luna Park — Pondicherry</div>
+      <div class="loader-wordmark" id="routeCurtainTitle">Sanctuary</div>
+      <div class="loader-rule"></div>
+    </div>
+  </div>
   <div class="grain-layer" aria-hidden="true"></div>
 
   <!-- 1. FLOATING MINIMAL HEADER -->
@@ -239,6 +260,9 @@
           <button type="button" id="cfSimSuccess" class="btn-pill btn-brass" style="width:100%;padding-block:12px;">Simulate Success</button>
           <button type="button" id="cfSimFail" class="btn-pill btn-outline-light" style="width:100%;padding-block:12px;">Simulate Failure</button>
         </div>
+        <button type="button" id="cfSimWebhook" style="width:100%;padding:10px 12px;border-radius:10px;border:1px dashed #c9a66b;background:#faf7f0;color:#171a21;font-size:12px;font-weight:600;cursor:pointer;">
+          Sandbox Webhook Trigger (POST /api/webhooks/cashfree)
+        </button>
       </div>
     </div>
   </div>

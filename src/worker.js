@@ -11,6 +11,7 @@ const ADDONS = {
 };
 
 const GST_RATE = 0.18;
+const MEMORY_ORDERS = new Map();
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -58,8 +59,42 @@ function computeTotals(payload) {
 }
 
 function generateBookingId() {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `LP-PDY-${num}`;
+  return `LP-PDY-${Math.floor(1000 + Math.random() * 9000)}`;
+}
+
+async function getOrder(env, orderId) {
+  if (env.ORDERS_KV) {
+    const raw = await env.ORDERS_KV.get(`order:${orderId}`);
+    if (raw) return JSON.parse(raw);
+  }
+  return MEMORY_ORDERS.get(orderId) || null;
+}
+
+async function putOrder(env, order) {
+  MEMORY_ORDERS.set(order.order_id, order);
+  if (env.ORDERS_KV) {
+    await env.ORDERS_KV.put(`order:${order.order_id}`, JSON.stringify(order), { expirationTtl: 86400 * 7 });
+  }
+}
+
+async function verifyWebhookSignature(secret, timestamp, rawBody, signature) {
+  if (!secret || !timestamp || !signature) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${timestamp}${rawBody}`));
+  const computed = btoa(String.fromCharCode(...new Uint8Array(mac)));
+  if (computed.length !== signature.length) return false;
+  let diff = 0;
+  for (let i = 0; i < computed.length; i++) {
+    diff |= computed.charCodeAt(i) ^ signature.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 async function handleCreateOrder(request, env) {
@@ -84,6 +119,23 @@ async function handleCreateOrder(request, env) {
   const bookingId = generateBookingId();
   const appId = env.CASHFREE_APP_ID;
   const secretKey = env.CASHFREE_SECRET_KEY;
+
+  const baseRecord = {
+    order_id: orderId,
+    booking_id: bookingId,
+    order_status: 'ACTIVE',
+    order_amount: breakdown.total,
+    payment_method: 'Pending',
+    payment_reference: null,
+    breakdown,
+    customer,
+    checkIn: payload.checkIn,
+    checkOut: payload.checkOut,
+    guests: payload.guests,
+    processed_events: [],
+    webhook_received: false,
+    created_at: new Date().toISOString(),
+  };
 
   if (appId && secretKey) {
     const cfBase =
@@ -111,7 +163,7 @@ async function handleCreateOrder(request, env) {
           customer_phone: customer.phone.replace(/\D/g, '').slice(-10) || '9840000000',
         },
         order_meta: {
-          return_url: `${origin}/booking/status?order_id={order_id}`,
+          return_url: `${origin}/booking/status?order_id={order_id}&verify=1`,
         },
         order_note: `${breakdown.suiteName} (${breakdown.nights} nights) · ${bookingId}`,
       }),
@@ -120,24 +172,26 @@ async function handleCreateOrder(request, env) {
     const cfData = await cfRes.json().catch(() => ({}));
     if (!cfRes.ok || !cfData.payment_session_id) {
       return json(
-        {
-          error: cfData.message || 'Cashfree order creation failed',
-          details: cfData,
-        },
+        { error: cfData.message || 'Cashfree order creation failed', details: cfData },
         502
       );
     }
 
+    const finalOrderId = cfData.order_id || orderId;
+    await putOrder(env, { ...baseRecord, order_id: finalOrderId, mode: 'cashfree' });
+
     return json({
       mode: 'cashfree',
       env: env.CASHFREE_ENV === 'production' ? 'production' : 'sandbox',
-      order_id: cfData.order_id || orderId,
+      order_id: finalOrderId,
       booking_id: bookingId,
       payment_session_id: cfData.payment_session_id,
       order_amount: breakdown.total,
       breakdown,
     });
   }
+
+  await putOrder(env, { ...baseRecord, mode: 'demo' });
 
   return json({
     mode: 'demo',
@@ -166,7 +220,7 @@ async function handleVerifyOrder(request, env) {
   const appId = env.CASHFREE_APP_ID;
   const secretKey = env.CASHFREE_SECRET_KEY;
 
-  if (appId && secretKey && !String(orderId).startsWith('LUNA_DEMO_') && !demoOutcome) {
+  if (appId && secretKey && !demoOutcome) {
     const cfBase =
       env.CASHFREE_ENV === 'production'
         ? `https://api.cashfree.com/pg/orders/${encodeURIComponent(orderId)}`
@@ -186,23 +240,168 @@ async function handleVerifyOrder(request, env) {
       return json({ error: cfData.message || 'Cashfree verification failed' }, 502);
     }
 
+    const existing = (await getOrder(env, orderId)) || { order_id: orderId };
+    const updated = {
+      ...existing,
+      order_status: cfData.order_status || 'ACTIVE',
+      order_amount: cfData.order_amount ?? existing.order_amount,
+      payment_method: 'Cashfree Sandbox PG',
+      payment_reference: cfData.cf_order_id ? `CF-${cfData.cf_order_id}` : orderId,
+    };
+    await putOrder(env, updated);
+
     return json({
       mode: 'cashfree',
-      order_id: cfData.order_id,
-      order_status: cfData.order_status || 'ACTIVE',
-      order_amount: cfData.order_amount,
-      payment_method: 'Cashfree Sandbox PG',
-      verified: cfData.order_status === 'PAID',
+      order_id: updated.order_id,
+      booking_id: updated.booking_id,
+      order_status: updated.order_status,
+      order_amount: updated.order_amount,
+      payment_method: updated.payment_method,
+      payment_reference: updated.payment_reference,
+      verified: updated.order_status === 'PAID',
     });
   }
 
   const status = demoOutcome === 'FAILED' ? 'FAILED' : 'PAID';
+  const existing = (await getOrder(env, orderId)) || { order_id: orderId };
+  const updated = {
+    ...existing,
+    order_status: status,
+    payment_method: demoMethod || 'Cashfree Sandbox Demo',
+    payment_reference: existing.payment_reference || `CF_DEMO_${String(orderId).slice(-6)}`,
+  };
+  await putOrder(env, updated);
+
   return json({
     mode: 'demo',
     order_id: orderId,
+    booking_id: updated.booking_id,
     order_status: status,
-    payment_method: demoMethod || 'Cashfree Sandbox Demo',
+    payment_method: updated.payment_method,
+    payment_reference: updated.payment_reference,
     verified: status === 'PAID',
+  });
+}
+
+async function handleCashfreeWebhook(request, env) {
+  const rawBody = await request.text();
+  const signature = request.headers.get('x-webhook-signature') || '';
+  const timestamp = request.headers.get('x-webhook-timestamp') || '';
+
+  if (env.CASHFREE_SECRET_KEY) {
+    const valid = await verifyWebhookSignature(env.CASHFREE_SECRET_KEY, timestamp, rawBody, signature);
+    if (!valid) {
+      return json({ error: 'Invalid webhook signature' }, 401);
+    }
+  }
+
+  let event;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return json({ error: 'Invalid webhook JSON' }, 400);
+  }
+
+  const eventType = event.type || '';
+  const orderId = event?.data?.order?.order_id;
+  const cfPaymentId = String(event?.data?.payment?.cf_payment_id || eventType || Date.now());
+
+  if (!orderId) {
+    return json({ error: 'Missing order_id in webhook payload' }, 400);
+  }
+
+  const existing = (await getOrder(env, orderId)) || {
+    order_id: orderId,
+    booking_id: generateBookingId(),
+    processed_events: [],
+  };
+
+  const eventKey = `${orderId}:${cfPaymentId}:${eventType}`;
+  if (Array.isArray(existing.processed_events) && existing.processed_events.includes(eventKey)) {
+    return json({ received: true, idempotent: true, order_id: orderId, order_status: existing.order_status });
+  }
+
+  let nextStatus = existing.order_status || 'ACTIVE';
+  if (eventType === 'PAYMENT_SUCCESS_WEBHOOK') {
+    nextStatus = 'PAID';
+  } else if (eventType === 'PAYMENT_FAILED_WEBHOOK' || eventType === 'PAYMENT_USER_DROPPED_WEBHOOK') {
+    nextStatus = 'FAILED';
+  }
+
+  const paymentMethod =
+    event?.data?.payment?.payment_group ||
+    event?.data?.payment?.payment_method?.upi?.upi_id ||
+    existing.payment_method ||
+    'Cashfree Webhook';
+
+  const updated = {
+    ...existing,
+    order_status: nextStatus,
+    order_amount: event?.data?.order?.order_amount ?? existing.order_amount,
+    payment_method: paymentMethod,
+    payment_reference: `CF-${cfPaymentId}`,
+    webhook_received: true,
+    webhook_event: eventType,
+    processed_events: [...(existing.processed_events || []), eventKey],
+    updated_at: new Date().toISOString(),
+  };
+
+  await putOrder(env, updated);
+
+  return json({
+    received: true,
+    order_id: orderId,
+    order_status: nextStatus,
+    payment_reference: updated.payment_reference,
+  });
+}
+
+async function handleGetOrderStatus(env, orderId) {
+  let order = await getOrder(env, orderId);
+
+  if (env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY && (!order || order.order_status === 'ACTIVE')) {
+    const cfBase =
+      env.CASHFREE_ENV === 'production'
+        ? `https://api.cashfree.com/pg/orders/${encodeURIComponent(orderId)}`
+        : `https://sandbox.cashfree.com/pg/orders/${encodeURIComponent(orderId)}`;
+
+    try {
+      const cfRes = await fetch(cfBase, {
+        method: 'GET',
+        headers: {
+          'x-api-version': '2023-08-01',
+          'x-client-id': env.CASHFREE_APP_ID,
+          'x-client-secret': env.CASHFREE_SECRET_KEY,
+        },
+      });
+      if (cfRes.ok) {
+        const cfData = await cfRes.json();
+        order = {
+          ...(order || { order_id: orderId, booking_id: generateBookingId() }),
+          order_status: cfData.order_status || order?.order_status || 'ACTIVE',
+          order_amount: cfData.order_amount ?? order?.order_amount,
+          payment_method: order?.payment_method || 'Cashfree Sandbox PG',
+          payment_reference: order?.payment_reference || (cfData.cf_order_id ? `CF-${cfData.cf_order_id}` : orderId),
+        };
+        await putOrder(env, order);
+      }
+    } catch {}
+  }
+
+  if (!order) {
+    return json({ error: 'Order not found', order_id: orderId }, 404);
+  }
+
+  return json({
+    order_id: order.order_id,
+    booking_id: order.booking_id,
+    order_status: order.order_status,
+    order_amount: order.order_amount,
+    payment_method: order.payment_method,
+    payment_reference: order.payment_reference,
+    webhook_received: Boolean(order.webhook_received),
+    breakdown: order.breakdown,
+    customer: order.customer,
   });
 }
 
@@ -216,6 +415,15 @@ export default {
 
     if (url.pathname === '/api/payments/verify-order' && request.method === 'POST') {
       return handleVerifyOrder(request, env);
+    }
+
+    if (url.pathname === '/api/webhooks/cashfree' && request.method === 'POST') {
+      return handleCashfreeWebhook(request, env);
+    }
+
+    const statusMatch = url.pathname.match(/^\/api\/orders\/([^/]+)\/status$/);
+    if (statusMatch && request.method === 'GET') {
+      return handleGetOrderStatus(env, decodeURIComponent(statusMatch[1]));
     }
 
     if (env.ASSETS) {
