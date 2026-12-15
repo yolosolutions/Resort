@@ -8,15 +8,24 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1120'/%3E%3Cpath d='M18.5 8.5A7.5 7.5 0 1 0 23.5 21a6.2 6.2 0 0 1-5-12.5Z' fill='%23c9a66b'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Sans+Tamil:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body class="has-ribbon">
+  <!-- Sanctuary Announcement & Scarcity Ribbon -->
+  <div class="scarcity-ribbon no-print" id="scarcityRibbon" role="region" aria-label="Sanctuary Highlights">
+    <span class="live-dot" aria-hidden="true"></span>
+    <span id="ribbonText">Boutique Sanctuary: Only 11 Rooms Available Near Auroville &amp; Auro Beach</span>
+    <button type="button" class="ribbon-close" id="ribbonCloseBtn" aria-label="Dismiss announcement">✕</button>
+  </div>
+
   <div class="initial-loader" id="initialLoader" aria-hidden="true">
     <div class="loader-crest">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-      </svg>
+      <div class="loader-emblem-ring">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
       <div class="loader-sub">Near Auroville · Pondicherry</div>
       <div class="loader-wordmark">Luna Park &amp; <em>Resort</em></div>
       <div class="loader-rule"></div>
@@ -26,10 +35,12 @@
   <div class="scroll-rail" aria-hidden="true"><div class="scroll-rail-fill" id="scrollRailFill"></div></div>
   <div class="route-curtain" id="routeCurtain" aria-hidden="true">
     <div class="loader-crest">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-      </svg>
-      <div class="loader-sub" id="routeCurtainEyebrow">Luna Park — Pondicherry</div>
+      <div class="loader-emblem-ring">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="loader-sub" id="routeCurtainEyebrow">Luna Park &amp; Resort</div>
       <div class="loader-wordmark" id="routeCurtainTitle">Sanctuary</div>
       <div class="loader-rule"></div>
     </div>
@@ -54,8 +65,16 @@
       </ul>
 
       <div class="nav-actions">
+        <div class="lang-pill" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="ta" aria-pressed="false">தமிழ்</button>
+          <button type="button" class="lang-btn" data-lang="fr" aria-pressed="false">FR</button>
+        </div>
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle Light or Dark theme" title="Toggle Sunlit / Moonlit Theme">
+          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
         <a href="/stays" data-link class="btn-pill btn-primary">
-          <span>Reserve Stay</span>
+          <span id="navReserveLabel">Reserve Stay</span>
           <span class="btn-arrow" aria-hidden="true">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
@@ -81,7 +100,14 @@
       <li><a href="/gallery" data-link class="drawer-link">Gallery</a></li>
       <li><a href="/location" data-link class="drawer-link">Location</a></li>
     </ul>
-    <a href="/stays" data-link class="btn-pill btn-brass drawer-link" style="width:100%; padding-block:15px;">Reserve Stay</a>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="lang-pill" role="group" aria-label="Mobile language switcher" style="align-self:flex-start;">
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-btn" data-lang="ta" aria-pressed="false">தமிழ்</button>
+        <button type="button" class="lang-btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <a href="/stays" data-link class="btn-pill btn-brass drawer-link" style="width:100%; padding-block:15px;">Reserve Stay</a>
+    </div>
   </div>
 
   <!-- SPA Page Mount -->

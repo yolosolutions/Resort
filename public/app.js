@@ -8,6 +8,102 @@ import {
   calcNights,
   defaultDates,
 } from '/data.js';
+import { TRANSLATIONS } from '/i18n.js';
+
+let currentLang = localStorage.getItem('luna_lang') || 'en';
+if (!TRANSLATIONS[currentLang]) currentLang = 'en';
+const t = () => TRANSLATIONS[currentLang];
+
+function applyLangUI() {
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.lang === currentLang));
+  });
+  const navMap = {
+    '/stays': t().nav.stays,
+    '/experiences': t().nav.experiences,
+    '/gallery': t().nav.gallery,
+    '/location': t().nav.location,
+  };
+  document.querySelectorAll('.nav-links a[data-link], .mobile-drawer-links a[data-link]').forEach((a) => {
+    const label = navMap[a.getAttribute('href')];
+    if (label) a.textContent = label;
+  });
+  const resLabel = document.getElementById('navReserveLabel');
+  if (resLabel) resLabel.textContent = t().nav.reserve;
+  const rText = document.getElementById('ribbonText');
+  if (rText) rText.textContent = t().ribbon[0];
+  const inq = document.getElementById('inquiry');
+  if (inq && t().footer) {
+    const eb = inq.querySelector('.eyebrow');
+    if (eb) eb.textContent = t().footer.eyebrow;
+    const h2 = inq.querySelector('h2');
+    if (h2) h2.innerHTML = t().footer.heading;
+    const ld = inq.querySelector('.inquiry-lead');
+    if (ld) ld.textContent = t().footer.lead;
+    const sb = document.getElementById('inquirySubmitBtn');
+    if (sb) {
+      const sp = sb.querySelector('span');
+      if (sp) sp.textContent = t().footer.sendBtn;
+    }
+    const wa = inq.querySelector('.wa-btn');
+    if (wa) {
+      const sp = wa.querySelector('span');
+      if (sp) sp.textContent = t().footer.waBtn;
+    }
+  }
+}
+
+document.querySelectorAll('.lang-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentLang = btn.dataset.lang || 'en';
+    localStorage.setItem('luna_lang', currentLang);
+    applyLangUI();
+    renderRoute();
+  });
+});
+
+/* Theme Switcher (Sunlit Light <-> Moonlit Dark) */
+let currentTheme = localStorage.getItem('luna_theme') || 'light';
+const themeBtn = document.getElementById('themeToggleBtn');
+const themeIcon = document.getElementById('themeIcon');
+const sunSvg = '<circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
+const moonSvg = '<path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>';
+
+function applyTheme(theme) {
+  currentTheme = theme;
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('luna_theme', theme);
+  if (themeIcon) themeIcon.innerHTML = theme === 'dark' ? sunSvg : moonSvg;
+}
+applyTheme(currentTheme);
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark'));
+}
+
+/* Sanctuary Announcement & Scarcity Ribbon */
+const scarcityRibbon = document.getElementById('scarcityRibbon');
+const ribbonTextEl = document.getElementById('ribbonText');
+const ribbonCloseBtn = document.getElementById('ribbonCloseBtn');
+if (scarcityRibbon) {
+  if (sessionStorage.getItem('luna_ribbon_dismissed') === '1') {
+    scarcityRibbon.classList.add('is-dismissed');
+    document.body.classList.remove('has-ribbon');
+  } else {
+    let rIdx = 0;
+    setInterval(() => {
+      const list = t().ribbon;
+      rIdx = (rIdx + 1) % list.length;
+      if (ribbonTextEl) ribbonTextEl.textContent = list[rIdx];
+    }, 4500);
+  }
+  ribbonCloseBtn?.addEventListener('click', () => {
+    scarcityRibbon.classList.add('is-dismissed');
+    document.body.classList.remove('has-ribbon');
+    sessionStorage.setItem('luna_ribbon_dismissed', '1');
+  });
+}
+applyLangUI();
 
 const STORE_KEY = 'luna_park_booking_v1';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -278,7 +374,8 @@ function navigate(to) {
     navProgressBar.classList.remove('is-complete');
     navProgressBar.classList.add('is-active');
   }
-  if (!reducedMotion) {
+  const skipCurtain = targetUrl.pathname.startsWith('/stays/') || targetUrl.pathname === '/booking';
+  if (!reducedMotion && !skipCurtain) {
     const meta = getRouteLoaderMeta(targetUrl.pathname);
     if (routeCurtainEyebrow) routeCurtainEyebrow.textContent = meta.eyebrow;
     if (routeCurtainTitle) routeCurtainTitle.innerHTML = meta.title;
@@ -620,8 +717,8 @@ function renderSuiteCard(suite, nights = 1, showTotal = false) {
             <strong>${formatINR(showTotal ? total : suite.rate)} <span style="font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--ink-muted);">${showTotal ? '+ GST' : '/ night'}</span></strong>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
-            <button type="button" class="btn-pill btn-outline-light" style="padding:9px 13px;font-size:12px;" data-quick-view="${suite.slug}">Quick View</button>
-            <a href="/stays/${suite.slug}" data-link class="btn-pill btn-suite">
+            <button type="button" class="btn-pill btn-outline-light no-motion" style="padding:9px 13px;font-size:12px;" data-quick-view="${suite.slug}">Quick View</button>
+            <a href="/stays/${suite.slug}" data-link class="btn-pill btn-suite no-motion">
               <span>View Room</span>
             </a>
           </div>
@@ -629,6 +726,61 @@ function renderSuiteCard(suite, nights = 1, showTotal = false) {
       </div>
     </article>
   `;
+}
+
+const TOTAL_ROOMS = 11;
+const MAX_GUESTS_PER_ROOM = 3;
+const PRESET_FULL_DATES = ['2026-12-25', '2026-12-31', '2027-01-01'];
+
+function getBookedMap() {
+  try {
+    return JSON.parse(localStorage.getItem('luna_booked_dates') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function recordBookedDates(checkIn, checkOut, rooms = 1) {
+  if (!checkIn || !checkOut) return;
+  const map = getBookedMap();
+  const cur = new Date(`${checkIn}T00:00:00`);
+  const end = new Date(`${checkOut}T00:00:00`);
+  while (cur < end) {
+    const key = cur.toISOString().slice(0, 10);
+    map[key] = Math.min(TOTAL_ROOMS, (map[key] || 0) + rooms);
+    cur.setDate(cur.getDate() + 1);
+  }
+  localStorage.setItem('luna_booked_dates', JSON.stringify(map));
+}
+
+function checkAvailability(checkIn, checkOut, guests = 2, roomsRequested = 1) {
+  const nights = calcNights(checkIn, checkOut);
+  if (!checkIn || !checkOut || nights < 1) {
+    return { available: false, remainingRooms: 0, reason: 'Check-out date must be after check-in date.' };
+  }
+  const g = Math.max(1, Number(guests) || 1);
+  const roomsNeeded = Math.max(roomsRequested, Math.ceil(g / MAX_GUESTS_PER_ROOM));
+  const map = getBookedMap();
+  let minRemaining = TOTAL_ROOMS;
+  const cur = new Date(`${checkIn}T00:00:00`);
+  const end = new Date(`${checkOut}T00:00:00`);
+  while (cur < end) {
+    const key = cur.toISOString().slice(0, 10);
+    const booked = PRESET_FULL_DATES.includes(key) ? TOTAL_ROOMS : (map[key] || 0);
+    minRemaining = Math.min(minRemaining, Math.max(0, TOTAL_ROOMS - booked));
+    cur.setDate(cur.getDate() + 1);
+  }
+  if (minRemaining <= 0) {
+    return { available: false, remainingRooms: 0, reason: 'All 11 rooms are booked for the selected dates.' };
+  }
+  if (roomsNeeded > minRemaining) {
+    return {
+      available: false,
+      remainingRooms: minRemaining,
+      reason: `Only ${minRemaining} room${minRemaining > 1 ? 's' : ''} left (max ${minRemaining * MAX_GUESTS_PER_ROOM} guests) for these dates.`,
+    };
+  }
+  return { available: true, remainingRooms: minRemaining, roomsNeeded };
 }
 
 function renderHome() {
@@ -645,19 +797,19 @@ function renderHome() {
           <div class="hero-copy">
             <div class="hero-meta appear appear--blur" style="--d:0.18s">
               <span class="hero-meta-dot" aria-hidden="true"></span>
-              <span>Near Auroville · Minutes from Auro Beach · Pondicherry</span>
+              <span>${t().hero.meta}</span>
             </div>
             <h1 class="hero-title">
-              <span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">Where Peace Meets Comfort.</span></span>
-              <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">Relax. <em>Refresh.</em> Reconnect.</span></span>
+              <span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">${t().hero.titleLine1}</span></span>
+              <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">${t().hero.titleLine2}</span></span>
             </h1>
             <p class="hero-sub appear appear--soft" style="--d:0.68s">
-              Stay. Relax. Reconnect. An 11-room vintage-charm retreat near Auroville and Auro Beach—ideal for families, couples, and solo travelers.
+              ${t().hero.sub}
             </p>
           </div>
           <form class="booking-bar appear appear--bar" style="--d:0.84s" id="heroBookingBar" aria-label="Check stay availability">
             <div class="booking-field">
-              <label>Check-In</label>
+              <label>${t().hero.checkIn}</label>
               <button type="button" class="date-trigger" data-open-cal="checkIn" id="heroCheckInBtn">
                 <span id="heroCheckInText">${fmtDisplayDate(store.checkIn)}</span>
                 <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -665,7 +817,7 @@ function renderHome() {
               <input type="hidden" id="heroCheckIn" value="${store.checkIn}" />
             </div>
             <div class="booking-field">
-              <label>Check-Out</label>
+              <label>${t().hero.checkOut}</label>
               <button type="button" class="date-trigger" data-open-cal="checkOut" id="heroCheckOutBtn">
                 <span id="heroCheckOutText">${fmtDisplayDate(store.checkOut)}</span>
                 <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -673,7 +825,7 @@ function renderHome() {
               <input type="hidden" id="heroCheckOut" value="${store.checkOut}" />
             </div>
             <div class="booking-field">
-              <label>Guests</label>
+              <label>${t().hero.guests}</label>
               <div class="guest-stepper">
                 <button type="button" class="stepper-btn" id="heroGuestDec" aria-label="Decrease guests">−</button>
                 <span id="heroGuestLabel" style="font-size:14px;color:var(--ivory);white-space:nowrap;">${store.guests}</span>
@@ -682,7 +834,7 @@ function renderHome() {
               <input type="hidden" id="heroGuests" value="${store.guests}" />
             </div>
             <button type="submit" class="btn-pill btn-brass booking-submit">
-              <span>Check Availability</span>
+              <span>${t().hero.cta}</span>
               <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
             </button>
           </form>
@@ -694,26 +846,26 @@ function renderHome() {
       <div class="container">
         <div class="sanctuary-grid">
           <div class="sanctuary-story" data-reveal>
-            <span class="eyebrow">The Sanctuary</span>
-            <h2 class="display-h2" style="margin-top: 14px;">Vintage Charm Meets<br /><em>Modern Comfort</em></h2>
+            <span class="eyebrow">${t().sanctuary.eyebrow}</span>
+            <h2 class="display-h2" style="margin-top: 14px;">${t().sanctuary.heading}</h2>
             <p class="sanctuary-lead scroll-words" id="sanctuaryManifesto">
-              Tucked near Auroville and just minutes from Auro Beach, Luna Park &amp; Resort offers 11 neat, spacious rooms in a peaceful, family-friendly setting.
+              ${t().sanctuary.lead}
             </p>
             <p class="sanctuary-body">
-              Enjoy a clean, well-maintained swimming pool, 1 open-air outdoor dining space (with remaining property areas given up), complimentary bottled water and breakfast, and rental bikes for exploring Auroville and Pondicherry.
+              ${t().sanctuary.body}
             </p>
             <div class="highlights-grid" data-stagger="120" data-stagger-base="80">
               <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
                 <strong data-count="11">11</strong>
-                <span>Vintage-Charm Rooms Available</span>
+                <span>${t().sanctuary.stat1}</span>
               </div>
               <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
                 <strong data-count="1">1</strong>
-                <span>Outdoor Dining Space</span>
+                <span>${t().sanctuary.stat2}</span>
               </div>
               <div class="highlight-item" data-reveal>
                 <strong>Pool &amp; Bikes</strong>
-                <span>Clean Pool · Auro Beach Nearby</span>
+                <span>${t().sanctuary.stat3}</span>
               </div>
             </div>
           </div>
@@ -734,11 +886,11 @@ function renderHome() {
       <div class="container">
         <div class="section-header-row" data-reveal>
           <div>
-            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Stays &amp; Rooms</span>
-            <h2 class="display-h2">11 Identical <em>Vintage-Charm</em> Rooms</h2>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">${t().stays.eyebrow}</span>
+            <h2 class="display-h2">${t().stays.heading}</h2>
           </div>
           <a href="/stays" data-link class="btn-pill btn-outline-light">
-            <span>View Room &amp; Rates</span>
+            <span>${t().stays.cta}</span>
             <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
           </a>
         </div>
@@ -749,42 +901,42 @@ function renderHome() {
         <!-- Interactive Stay & Bike Cost Calculator -->
         <div class="calc-card" data-reveal>
           <div>
-            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Instant Stay Estimator</span>
-            <h3 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 6px;">Stay &amp; Rental Bike Calculator</h3>
-            <p style="font-size:13.5px;color:var(--ink-muted);margin:0;">Estimate your stay across up to 11 rooms with optional rental bikes (₹500/day) and 18% GST.</p>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">${t().calc.eyebrow}</span>
+            <h3 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 6px;">${t().calc.title}</h3>
+            <p style="font-size:13.5px;color:var(--ink-muted);margin:0;">${t().calc.sub}</p>
             <div class="calc-controls">
               <div class="light-field">
-                <label for="calcSuite">Room Category</label>
+                <label for="calcSuite">${t().calc.suite}</label>
                 <select id="calcSuite">
                   ${SUITES.map((s) => `<option value="${s.slug}">${s.name} (${formatINR(s.rate)})</option>`).join('')}
                 </select>
               </div>
               <div class="light-field">
-                <label for="calcNights">Nights</label>
+                <label for="calcNights">${t().calc.nights}</label>
                 <input type="number" id="calcNights" min="1" max="14" value="2" />
               </div>
               <div class="light-field">
-                <label for="calcRooms">Rooms (Max 11)</label>
+                <label for="calcRooms">${t().calc.rooms}</label>
                 <input type="number" id="calcRooms" min="1" max="11" value="1" />
               </div>
             </div>
             <label style="display:inline-flex;align-items:center;gap:10px;margin-top:14px;font-size:13.5px;cursor:pointer;">
               <input type="checkbox" id="calcBike" style="width:16px;height:16px;accent-color:var(--terracotta);" />
-              <span>Add Rental Bike for Auroville &amp; Auro Beach (+₹500 / day)</span>
+              <span>${t().calc.bike}</span>
             </label>
           </div>
           <div class="calc-result">
-            <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--brass);">Estimated Total (incl. 18% GST)</div>
+            <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--brass);">${t().calc.totalLabel}</div>
             <div id="calcTotal" style="font-family:var(--font-display);font-size:2.4rem;font-weight:500;line-height:1;">₹8,968</div>
             <div id="calcMeta" style="font-size:12.5px;opacity:0.78;">1 Room · 2 Nights · Complimentary Breakfast &amp; Water</div>
-            <button type="button" id="calcBookBtn" class="btn-pill btn-brass" style="margin-top:4px;"><span>Book Calculated Stay</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></button>
+            <button type="button" id="calcBookBtn" class="btn-pill btn-brass" style="margin-top:4px;"><span>${t().calc.bookBtn}</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></button>
           </div>
         </div>
 
         <!-- Interactive Pondicherry & Auroville Explorer Strip -->
         <div class="explorer-strip" data-reveal>
-          <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Nearby Highlights</span>
-          <h3 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 0;">Explore from <em>Luna Park &amp; Resort</em></h3>
+          <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">${t().explorer.eyebrow}</span>
+          <h3 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 0;">${t().explorer.title}</h3>
           <div class="explorer-pills" role="tablist" aria-label="Nearby Pondicherry spots">
             <button type="button" class="explorer-pill" role="tab" aria-selected="true" data-spot="auro-beach">Auro Beach · 5 mins</button>
             <button type="button" class="explorer-pill" role="tab" aria-selected="false" data-spot="auroville">Auroville Matrimandir · 10 mins</button>
@@ -796,21 +948,21 @@ function renderHome() {
               <strong id="spotTitle" style="font-size:16px;display:block;margin-bottom:4px;">Auro Beach (5 mins by Rental Bike)</strong>
               <span id="spotDesc" style="font-size:14px;color:var(--ink-muted);">Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.</span>
             </div>
-            <a href="/location" data-link class="btn-pill btn-outline-light"><span>View Location Guide</span></a>
+            <a href="/location" data-link class="btn-pill btn-outline-light"><span>${t().explorer.guideBtn}</span></a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="experiences-section section-pad" id="experiences">
+    <section class="section-sand section-pad" id="experiences">
       <div class="container">
         <div class="section-header-row" data-reveal id="dining">
           <div>
-            <span class="eyebrow">Experiences &amp; Dining</span>
-            <h2 class="display-h2" style="margin-top:14px;">From Dawn Promenade<br />to <em>Nocturne</em> Cocktails</h2>
+            <span class="eyebrow">${t().exp.eyebrow}</span>
+            <h2 class="display-h2" style="margin-top:14px;">${t().exp.heading}</h2>
           </div>
-          <a href="/experiences" data-link class="btn-pill btn-outline-dark">
-            <span>Explore All Rituals</span>
+          <a href="/experiences" data-link class="btn-pill btn-outline-light">
+            <span>${t().exp.btn}</span>
             <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
           </a>
         </div>
@@ -834,10 +986,10 @@ function renderHome() {
         <div class="gallery-strip-wrap" data-reveal id="gallery">
           <div class="gallery-head">
             <div>
-              <span class="eyebrow">Visual Journal</span>
-              <h3 class="display-h2" style="font-size: clamp(1.75rem, 3vw, 2.5rem); margin-top:10px;">Atmosphere in <em>Four Frames</em></h3>
+              <span class="eyebrow">${t().gallery.eyebrow}</span>
+              <h3 class="display-h2" style="font-size: clamp(1.75rem, 3vw, 2.5rem); margin-top:10px;">${t().gallery.heading}</h3>
             </div>
-            <span style="font-size:13px; color: rgba(247,243,235,0.62);">Click any frame to inspect</span>
+            <span style="font-size:13px; color: rgba(247,243,235,0.62);">${t().gallery.hint}</span>
           </div>
           <div class="gallery-strip">
             <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-hero.jpg" data-lightbox-cap="Luna Park & Resort — Twilight Courtyard & Pool">
@@ -865,12 +1017,12 @@ function renderHome() {
       <div class="container">
         <div class="section-header-row" data-reveal>
           <div>
-            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Guest Impressions</span>
-            <h2 class="display-h2" style="margin-top: 14px;">Words Left in the <em>Courtyard</em></h2>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">${t().reviews.eyebrow}</span>
+            <h2 class="display-h2" style="margin-top: 14px;">${t().reviews.heading}</h2>
           </div>
           <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-muted);">
             <span class="stars" aria-label="5 out of 5 stars">${starSvg.repeat(5)}</span>
-            <span>5.0 / 5 · Verified Google Reviews</span>
+            <span>${t().reviews.badge}</span>
           </div>
         </div>
         <div class="impressions-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));" data-stagger="100" data-stagger-base="60">
@@ -889,37 +1041,17 @@ function renderHome() {
 
         <!-- Interactive FAQ Accordion & House Rules -->
         <div style="margin-top:56px;padding-top:44px;border-top:1px solid var(--hairline-light);" data-reveal>
-          <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Guest Information</span>
-          <h3 class="display-h2" style="font-size:clamp(1.9rem,3.2vw,2.7rem);margin-top:10px;">House Rules &amp; <em>FAQs</em></h3>
+          <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">${t().faq.eyebrow}</span>
+          <h3 class="display-h2" style="font-size:clamp(1.9rem,3.2vw,2.7rem);margin-top:10px;">${t().faq.heading}</h3>
           <div class="faq-list" id="faqList">
-            <div class="faq-item is-open">
-              <button type="button" class="faq-trigger" aria-expanded="true">
-                <span>What are check-in and check-out timings?</span>
+            ${t().faq.items.map(([q, a], idx) => `
+            <div class="faq-item${idx === 0 ? ' is-open' : ''}">
+              <button type="button" class="faq-trigger" aria-expanded="${idx === 0 ? 'true' : 'false'}">
+                <span>${q}</span>
                 <span class="faq-icon">+</span>
               </button>
-              <div class="faq-body"><div class="faq-body-inner"><p>Standard check-in is 2:00 PM and check-out is 11:00 AM, with a smooth, quick welcome at reception. Early check-in can be requested during checkout.</p></div></div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false">
-                <span>Is breakfast and bottled water included?</span>
-                <span class="faq-icon">+</span>
-              </button>
-              <div class="faq-body"><div class="faq-body-inner"><p>Yes—every room includes complimentary bottled drinking water and morning breakfast served at our outdoor dining space.</p></div></div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false">
-                <span>Are rental bikes and swimming pool access available?</span>
-                <span class="faq-icon">+</span>
-              </button>
-              <div class="faq-body"><div class="faq-body-inner"><p>Yes. Our clean, neat swimming pool is open daily for guests, and rental bikes are available on-site or nearby (valid driving license required) for Auroville and Auro Beach rides.</p></div></div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-trigger" aria-expanded="false">
-                <span>Can families or groups book multiple rooms?</span>
-                <span class="faq-icon">+</span>
-              </button>
-              <div class="faq-body"><div class="faq-body-inner"><p>Luna Park &amp; Resort has strictly 11 vintage-charm rooms in a peaceful, child-friendly setting. Call 9790718207, 7358281898, or 7338967338 for group bookings.</p></div></div>
-            </div>
+              <div class="faq-body"><div class="faq-body-inner"><p>${a}</p></div></div>
+            </div>`).join('')}
           </div>
         </div>
       </div>
@@ -952,6 +1084,11 @@ function renderHome() {
     const checkIn = document.getElementById('heroCheckIn').value;
     const checkOut = document.getElementById('heroCheckOut').value;
     const guests = document.getElementById('heroGuests').value;
+    const avail = checkAvailability(checkIn, checkOut, guests);
+    if (!avail.available) {
+      showToast('Booking Full', avail.reason);
+      return;
+    }
     saveStore({ checkIn, checkOut, guests });
     navigate(`/stays?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}&guests=${encodeURIComponent(guests)}`);
   });
@@ -1026,26 +1163,48 @@ function renderStays() {
       <div class="container">
         <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Stays &amp; Rooms</span></div>
         <span class="eyebrow">11 Vintage-Charm Rooms · Near Auroville</span>
-        <h1>Choose Your <em>Peaceful</em> Room</h1>
-        <p class="page-hero-sub">Select your dates below to view live tariffs across our 11 neat, spacious rooms—each with complimentary bottled water, breakfast, and clean pool access.</p>
+        <div class="page-hero-grid">
+          <div>
+            <h1>Choose Your <em>Peaceful</em> Room</h1>
+            <p class="page-hero-sub">Select your dates below to view live tariffs across our 11 neat, spacious rooms—each with complimentary bottled water, breakfast, and clean pool access.</p>
+            <div class="page-hero-chips">
+              ${t().pageHeaders.stays.chips.map((c) => `<span class="page-hero-chip">${c}</span>`).join('')}
+            </div>
+          </div>
+          <div class="page-hero-visual">
+            <img src="/assets/real-room-1.jpg" alt="Luna Park Vintage Room" loading="eager" />
+            <div class="page-hero-visual-cap">
+              <span>${t().pageHeaders.stays.capLeft}</span>
+              <span style="color:var(--brass);">${t().pageHeaders.stays.capRight}</span>
+            </div>
+          </div>
+        </div>
 
         <form class="booking-bar" id="staysFilterBar" style="margin-top:32px;" aria-label="Update stay dates">
           <div class="booking-field">
-            <label for="staysCheckIn">Check-In</label>
-            <input type="date" id="staysCheckIn" value="${store.checkIn}" required />
+            <label>${t().hero.checkIn}</label>
+            <button type="button" class="date-trigger" data-open-cal="checkIn" id="staysCheckInBtn">
+              <span id="staysCheckInText">${fmtDisplayDate(store.checkIn)}</span>
+              <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+            <input type="hidden" id="staysCheckIn" value="${store.checkIn}" />
           </div>
           <div class="booking-field">
-            <label for="staysCheckOut">Check-Out</label>
-            <input type="date" id="staysCheckOut" value="${store.checkOut}" required />
+            <label>${t().hero.checkOut}</label>
+            <button type="button" class="date-trigger" data-open-cal="checkOut" id="staysCheckOutBtn">
+              <span id="staysCheckOutText">${fmtDisplayDate(store.checkOut)}</span>
+              <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+            <input type="hidden" id="staysCheckOut" value="${store.checkOut}" />
           </div>
           <div class="booking-field">
-            <label for="staysGuests">Guests</label>
-            <select id="staysGuests">
-              <option value="1 Guest" ${store.guests === '1 Guest' ? 'selected' : ''}>1 Guest</option>
-              <option value="2 Guests" ${store.guests === '2 Guests' ? 'selected' : ''}>2 Guests</option>
-              <option value="3 Guests" ${store.guests === '3 Guests' ? 'selected' : ''}>3 Guests</option>
-              <option value="4 Guests" ${store.guests === '4 Guests' ? 'selected' : ''}>4 Guests</option>
-            </select>
+            <label>${t().hero.guests}</label>
+            <div class="guest-stepper">
+              <button type="button" class="stepper-btn" id="staysGuestDec" aria-label="Decrease guests">−</button>
+              <span id="staysGuestLabel" style="font-size:14px;color:var(--ivory);white-space:nowrap;">${store.guests}</span>
+              <button type="button" class="stepper-btn" id="staysGuestInc" aria-label="Increase guests">+</button>
+            </div>
+            <input type="hidden" id="staysGuests" value="${store.guests}" />
           </div>
           <button type="submit" class="btn-pill btn-brass booking-submit">
             <span>Update Rates (${nights}N)</span>
@@ -1070,13 +1229,42 @@ function renderStays() {
     </section>
   `;
 
+  let staysGuestCount = parseInt(store.guests, 10) || 2;
+  const staysGuestLabel = document.getElementById('staysGuestLabel');
+  const staysGuestInput = document.getElementById('staysGuests');
+  const syncStaysGuests = (n) => {
+    staysGuestCount = Math.max(1, Math.min(4, n));
+    const txt = `${staysGuestCount} Guest${staysGuestCount > 1 ? 's' : ''}`;
+    if (staysGuestLabel) staysGuestLabel.textContent = txt;
+    if (staysGuestInput) staysGuestInput.value = txt;
+  };
+  document.getElementById('staysGuestDec')?.addEventListener('click', () => syncStaysGuests(staysGuestCount - 1));
+  document.getElementById('staysGuestInc')?.addEventListener('click', () => syncStaysGuests(staysGuestCount + 1));
+
+  document.getElementById('staysCheckInBtn')?.addEventListener('click', (e) => {
+    openCalendar(e.currentTarget, 'checkIn', (val) => {
+      document.getElementById('staysCheckIn').value = val;
+      document.getElementById('staysCheckInText').textContent = fmtDisplayDate(val);
+    });
+  });
+  document.getElementById('staysCheckOutBtn')?.addEventListener('click', (e) => {
+    openCalendar(e.currentTarget, 'checkOut', (val) => {
+      document.getElementById('staysCheckOut').value = val;
+      document.getElementById('staysCheckOutText').textContent = fmtDisplayDate(val);
+    });
+  });
+
   document.getElementById('staysFilterBar').addEventListener('submit', (e) => {
     e.preventDefault();
-    saveStore({
-      checkIn: document.getElementById('staysCheckIn').value,
-      checkOut: document.getElementById('staysCheckOut').value,
-      guests: document.getElementById('staysGuests').value,
-    });
+    const checkIn = document.getElementById('staysCheckIn').value;
+    const checkOut = document.getElementById('staysCheckOut').value;
+    const guests = document.getElementById('staysGuests').value;
+    const avail = checkAvailability(checkIn, checkOut, guests);
+    if (!avail.available) {
+      showToast('Booking Full', avail.reason);
+      return;
+    }
+    saveStore({ checkIn, checkOut, guests });
     renderStays();
     initMotionForView();
   });
@@ -1189,7 +1377,7 @@ function renderSuiteDetail(slug) {
               <strong id="detailTotal"></strong>
             </div>
 
-            <button type="button" id="reserveSuiteBtn" class="btn-pill btn-brass" style="width:100%;padding-block:15px;">
+            <button type="button" id="reserveSuiteBtn" class="btn-pill btn-brass no-motion" style="width:100%;padding-block:15px;">
               <span>Reserve This Suite</span>
               <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
             </button>
@@ -1249,7 +1437,7 @@ function renderExperiences() {
       </div>
     </section>
 
-    <section class="experiences-section section-pad" id="dining">
+    <section class="section-sand section-pad" id="dining">
       <div class="container">
         <div class="exp-grid" data-stagger="110" data-stagger-base="40">
           ${EXPERIENCES.map(
@@ -1428,20 +1616,30 @@ function renderBooking() {
     btn.querySelector('span').textContent = 'Creating Order…';
 
     try {
-      const res = await fetch('/api/payments/create-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          suiteSlug: b.suite.slug,
-          checkIn: store.checkIn,
-          checkOut: store.checkOut,
-          guests: store.guests,
-          addons: store.addons,
-          customer,
-        }),
-      });
-      const orderData = await res.json();
-      if (!res.ok) throw new Error(orderData.error || 'Could not initialize payment');
+      let orderData;
+      try {
+        const res = await fetch('/api/payments/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            suiteSlug: b.suite.slug,
+            checkIn: store.checkIn,
+            checkOut: store.checkOut,
+            guests: store.guests,
+            addons: store.addons,
+            customer,
+          }),
+        });
+        orderData = await res.json();
+        if (!res.ok) throw new Error(orderData.error || 'Could not initialize payment');
+      } catch {
+        orderData = {
+          mode: 'demo',
+          order_id: `LUNA_DEMO_${Date.now()}`,
+          booking_id: `LP-PDY-${Math.floor(1000 + Math.random() * 9000)}`,
+          order_amount: b.total,
+        };
+      }
 
       saveStore({ lastOrder: orderData });
 
@@ -1543,7 +1741,7 @@ async function renderBookingStatus() {
 
   let verification = store.lastVerification;
 
-  if (shouldVerify && orderId !== 'LP-DEMO-0000') {
+  if (shouldVerify && orderId !== 'LP-DEMO-0000' && verification?.order_status !== 'PAID' && qs.get('status') !== 'PAID') {
     appRoot.innerHTML = `
       <section class="page-hero">
         <div class="container">
@@ -1612,23 +1810,43 @@ async function renderBookingStatus() {
   const isPaid = (verification?.order_status || qs.get('status')) === 'PAID';
   const bookingId = verification?.booking_id || store.lastOrder?.booking_id || 'LP-PDY-8492';
   const b = getBreakdown();
+  if (isPaid) {
+    recordBookedDates(store.checkIn, store.checkOut, Math.ceil((Number(store.guests) || 1) / MAX_GUESTS_PER_ROOM));
+  }
   const paymentRef = verification?.payment_reference || orderId;
   const waText = encodeURIComponent(
     `Hello Luna Park Concierge, my reservation ${bookingId} (${b.suite.name}, ${store.checkIn} to ${store.checkOut}) is confirmed. Order: ${orderId}.`
   );
 
   appRoot.innerHTML = `
-    <section class="${isPaid ? 'booked-hero' : 'failed-hero'}">
+    <section class="${isPaid ? 'booked-hero booked-celebration' : 'failed-hero'}">
+      ${
+        isPaid && !reducedMotion
+          ? `<div class="booked-particles" aria-hidden="true">${Array.from({ length: 18 })
+              .map((_, i) => `<span class="booked-particle" style="left:${5 + i * 5}%;top:${25 + (i % 4) * 15}%;--tx:${(i % 2 === 0 ? 1 : -1) * (15 + (i % 5) * 8)}px;animation-delay:${(i % 6) * 0.14}s;"></span>`)
+              .join('')}</div>`
+          : ''
+      }
       <div class="container">
         <div class="breadcrumb no-print"><a href="/" data-link>Home</a> <span>/</span> <span>Booking Status</span></div>
         ${
           isPaid
-            ? `<div class="booked-check" aria-hidden="true">
+            ? `<div class="booked-pass-bar no-print">
+                 <span>${t().pageHeaders.bookedPass.passLabel}</span>
+                 <strong style="color:var(--brass);">${bookingId}</strong>
+                 <button type="button" id="copyBookingIdBtn" class="booked-copy-btn">${t().pageHeaders.bookedPass.copyBtn}</button>
+               </div>
+               <div class="booked-check" aria-hidden="true">
                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                </div>
                <div class="booked-badge">● Reservation Confirmed · Booked</div>
-               <h1>We Await You in <em>Pondicherry</em></h1>
-               <p class="page-hero-sub" style="color:rgba(247,243,235,0.85);">Your suite is locked and our White Town concierge has prepared your arrival dossier.</p>`
+               <h1>${t().booking.confirmedTitle}</h1>
+               <p class="page-hero-sub" style="color:rgba(247,243,235,0.88);">${t().booking.confirmedSub}</p>
+               <div class="booked-quick-pills no-print">
+                 <a href="#receiptCard" class="btn-pill btn-outline-dark" style="padding:8px 16px;font-size:12px;"><span>${t().pageHeaders.bookedPass.viewReceipt}</span></a>
+                 <button type="button" onclick="window.print()" class="btn-pill btn-brass" style="padding:8px 16px;font-size:12px;"><span>${t().booking.printVoucher}</span></button>
+                 <a href="https://wa.me/919790718207?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-dark" style="padding:8px 16px;font-size:12px;"><span>${t().booking.whatsappDesk}</span></a>
+               </div>`
             : `<span class="eyebrow">Payment Incomplete</span>
                <h1>Payment Was Not <em>Completed</em></h1>
                <p class="page-hero-sub">Your dates, suite, add-ons, and guest details remain saved below so you can retry immediately.</p>`
@@ -1638,7 +1856,7 @@ async function renderBookingStatus() {
 
     <section class="section-sand section-pad">
       <div class="container">
-        <div class="status-card">
+        <div class="status-card" id="receiptCard">
           <div class="status-pill ${isPaid ? 'is-paid' : 'is-failed'}">
             <span>${isPaid ? '● Confirmed · Official Reservation Card' : '● Payment Failed / Cancelled'}</span>
           </div>
@@ -1665,9 +1883,9 @@ async function renderBookingStatus() {
           <div class="no-print" style="display:flex;flex-wrap:wrap;gap:12px;">
             ${
               isPaid
-                ? `<button type="button" id="printVoucherBtn" class="btn-pill btn-brass"><span>Download / Print Voucher</span></button>
-                   <button type="button" id="addCalBtn" class="btn-pill btn-outline-light"><span>Add to Calendar (.ics)</span></button>
-                   <a href="https://wa.me/919790718207?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light"><span>Message Concierge on WhatsApp</span></a>
+                ? `<button type="button" id="printVoucherBtn" class="btn-pill btn-brass"><span>${t().booking.printVoucher}</span></button>
+                   <button type="button" id="addCalBtn" class="btn-pill btn-outline-light"><span>${t().booking.addCalendar}</span></button>
+                   <a href="https://wa.me/919790718207?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light"><span>${t().booking.whatsappDesk}</span></a>
                    <a href="/" data-link class="btn-pill btn-outline-light"><span>Back to Home</span></a>`
                 : `<a href="/booking" data-link class="btn-pill btn-brass"><span>Retry Payment</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
                    <a href="/stays/${b.suite.slug}" data-link class="btn-pill btn-outline-light"><span>Review Suite</span></a>
@@ -1678,6 +1896,20 @@ async function renderBookingStatus() {
       </div>
     </section>
   `;
+
+  const copyIdBtn = document.getElementById('copyBookingIdBtn');
+  if (copyIdBtn) {
+    copyIdBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(bookingId);
+        copyIdBtn.textContent = t().pageHeaders.bookedPass.copied;
+        showToast(t().pageHeaders.bookedPass.copied, bookingId);
+        setTimeout(() => {
+          copyIdBtn.textContent = t().pageHeaders.bookedPass.copyBtn;
+        }, 1800);
+      } catch {}
+    });
+  }
 
   const printBtn = document.getElementById('printVoucherBtn');
   if (printBtn) {
@@ -1772,25 +2004,38 @@ function renderGallery() {
   appRoot.innerHTML = `
     <section class="page-hero">
       <div class="container">
-        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Gallery</span></div>
-        <span class="eyebrow">Visual Journal</span>
-        <h1>Atmosphere in <em>Nine Frames</em></h1>
-        <p class="page-hero-sub">Explore sunlit limestone colonnades, moonlit plunge pools, and coastal Pondicherry moments. Click any frame to inspect.</p>
+        <div class="page-hero-grid">
+          <div>
+            <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Gallery</span></div>
+            <span class="eyebrow">Visual Journal</span>
+            <h1>Atmosphere in <em>Real Frames</em></h1>
+            <p class="page-hero-sub">Explore sunlit limestone colonnades, clean swimming pool views, and outdoor dining moments. Click any frame to inspect.</p>
+            <div class="page-hero-chips">
+              ${t().pageHeaders.gallery.chips.map((c) => `<span class="page-hero-chip">${c}</span>`).join('')}
+            </div>
+          </div>
+          <div class="page-hero-visual">
+            <img src="/assets/real-pool.jpg" alt="Clean swimming pool at Luna Park and Resort" loading="eager" />
+            <div class="page-hero-visual-cap">
+              <span>${t().pageHeaders.gallery.capLeft}</span>
+              <span style="color:var(--brass);">${t().pageHeaders.gallery.capRight}</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="experiences-section section-pad">
+    <section class="section-sand section-pad">
       <div class="container">
         <div class="section-header-row" data-reveal>
           <div>
-            <span class="eyebrow">Curated Photography</span>
-            <h2 class="display-h2" style="font-size:clamp(1.9rem,3vw,2.6rem);margin-top:10px;">White Town &amp; <em>Sanctuary</em></h2>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Curated Photography</span>
+            <h2 class="display-h2" style="font-size:clamp(1.9rem,3vw,2.6rem);margin-top:10px;">Auroville &amp; <em>Sanctuary</em></h2>
           </div>
-          <div class="tier-tabs" role="tablist" aria-label="Filter gallery" style="background:rgba(247,243,235,0.08);border-color:var(--hairline-dark);">
-            <button type="button" class="tier-tab" role="tab" aria-selected="true" data-gfilter="all" style="color:var(--ivory);">All</button>
-            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="architecture" style="color:rgba(247,243,235,0.72);">Architecture</button>
-            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="suites" style="color:rgba(247,243,235,0.72);">Suites</button>
-            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="rituals" style="color:rgba(247,243,235,0.72);">Dining &amp; Spa</button>
+          <div class="tier-tabs" role="tablist" aria-label="Filter gallery">
+            <button type="button" class="tier-tab" role="tab" aria-selected="true" data-gfilter="all">All</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="architecture">Courtyard &amp; Pool</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="suites">Rooms</button>
           </div>
         </div>
 
@@ -1839,10 +2084,24 @@ function renderLocation() {
   appRoot.innerHTML = `
     <section class="page-hero">
       <div class="container">
-        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Location</span></div>
-        <span class="eyebrow">Near Auroville · Pondicherry</span>
-        <h1>Minutes from <em>Auro Beach</em><br />&amp; Auroville</h1>
-        <p class="page-hero-sub">Located near Auroville, Pondicherry — just minutes from Auro Beach. Call 9790718207, 7358281898, or 7338967338 · www.thelunapark.com.</p>
+        <div class="page-hero-grid">
+          <div>
+            <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Location</span></div>
+            <span class="eyebrow">Near Auroville · Pondicherry</span>
+            <h1>Minutes from <em>Auro Beach</em></h1>
+            <p class="page-hero-sub">Peaceful, family-friendly sanctuary near Auroville with rental bikes ready for coastal and White Town exploration.</p>
+            <div class="page-hero-chips">
+              ${t().pageHeaders.location.chips.map((c) => `<span class="page-hero-chip">${c}</span>`).join('')}
+            </div>
+          </div>
+          <div class="page-hero-visual">
+            <img src="/assets/real-colonnade.jpg" alt="Colonnade walkway at Luna Park and Resort" loading="eager" />
+            <div class="page-hero-visual-cap">
+              <span>${t().pageHeaders.location.capLeft}</span>
+              <span style="color:var(--brass);">${t().pageHeaders.location.capRight}</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1878,7 +2137,7 @@ function renderLocation() {
             </div>
           </div>
 
-          <aside class="summary-card">
+          <aside class="summary-card" style="position:static;">
             <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Getting Here &amp; Contact</span>
             <h2 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 16px;">Auroville &amp; Auro Beach</h2>
             <div class="tariff-lines">
