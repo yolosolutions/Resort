@@ -146,6 +146,7 @@
     }
 
     .nav-shell {
+      position: relative;
       pointer-events: auto;
       max-width: var(--container);
       margin-inline: auto;
@@ -160,13 +161,28 @@
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(247, 243, 235, 0.14);
       box-shadow: 0 10px 32px rgba(0, 0, 0, 0.24);
-      transition: background 0.35s var(--ease-state), border-color 0.35s var(--ease-state), box-shadow 0.35s var(--ease-state);
+      transition: background-color 0.35s var(--ease-state), border-color 0.35s var(--ease-state);
+    }
+
+    .nav-shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease-state);
+      z-index: -1;
     }
 
     .site-header.is-scrolled .nav-shell {
-      background: rgba(11, 17, 32, 0.86);
-      border-color: rgba(201, 166, 107, 0.26);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+      background: rgba(11, 17, 32, 0.88);
+      border-color: rgba(201, 166, 107, 0.28);
+    }
+
+    .site-header.is-scrolled .nav-shell::after {
+      opacity: 1;
     }
 
     .brand-mark {
@@ -251,11 +267,29 @@
       border: 1px solid transparent;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.22s var(--ease-out), background 0.25s var(--ease-state), color 0.25s var(--ease-state), border-color 0.25s var(--ease-state);
+      transition: transform 0.16s var(--ease-out), background-color 0.22s var(--ease-state), color 0.22s var(--ease-state), border-color 0.22s var(--ease-state), opacity 0.2s var(--ease-state);
     }
 
     .btn-pill:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
+    }
+
+    .btn-pill.is-loading {
+      pointer-events: none;
+      opacity: 0.88;
+    }
+
+    .btn-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: btnSpin 0.65s linear infinite;
+    }
+
+    @keyframes btnSpin {
+      to { transform: rotate(360deg); }
     }
 
     .btn-primary {
@@ -495,12 +529,17 @@
       border-radius: 16px;
       background: rgba(247, 243, 235, 0.04);
       border: 1px solid transparent;
-      transition: background 0.2s var(--ease-state), border-color 0.2s var(--ease-state);
+      transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-state), border-color 0.2s var(--ease-state);
+    }
+
+    .booking-field:hover {
+      background: rgba(247, 243, 235, 0.065);
     }
 
     .booking-field:focus-within {
-      background: rgba(247, 243, 235, 0.08);
-      border-color: rgba(201, 166, 107, 0.45);
+      background: rgba(247, 243, 235, 0.09);
+      border-color: rgba(201, 166, 107, 0.55);
+      transform: translateY(-1px);
     }
 
     .booking-field label {
@@ -725,6 +764,7 @@
     }
 
     .suite-card {
+      position: relative;
       display: flex;
       flex-direction: column;
       border-radius: 24px;
@@ -732,13 +772,28 @@
       background: var(--ivory);
       border: 1px solid var(--hairline-light);
       box-shadow: 0 8px 28px rgba(23, 26, 33, 0.05);
-      transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out), border-color 0.3s var(--ease-state);
+      transition: transform 0.45s var(--ease-out), border-color 0.3s var(--ease-state);
+    }
+
+    .suite-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 24px 48px rgba(23, 26, 33, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s var(--ease-out);
+      z-index: -1;
     }
 
     .suite-card:hover {
       transform: translateY(-6px);
-      box-shadow: 0 24px 48px rgba(23, 26, 33, 0.11);
-      border-color: rgba(181, 91, 65, 0.35);
+      border-color: rgba(181, 91, 65, 0.38);
+    }
+
+    .suite-card:hover::after {
+      opacity: 1;
     }
 
     .suite-card.is-hidden {
@@ -777,6 +832,12 @@
       font-weight: 500;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      transition: transform 0.35s var(--ease-out), background-color 0.25s var(--ease-state);
+    }
+
+    .suite-card:hover .suite-badge {
+      transform: translateY(-2px);
+      background: rgba(11, 17, 32, 0.88);
     }
 
     .suite-body {
@@ -1092,6 +1153,46 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 24px;
+      transition: transform 0.35s var(--ease-out), opacity 0.35s var(--ease-state), border-color 0.25s var(--ease-state);
+    }
+
+    .quote-card.is-spotlight {
+      transform: translateY(-4px);
+      border-color: rgba(181, 91, 65, 0.45);
+    }
+
+    .quote-card.is-dimmed {
+      opacity: 0.72;
+    }
+
+    .quote-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 8px;
+    }
+
+    .quote-nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--hairline-light);
+      background: var(--ivory);
+      color: var(--ink);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.16s var(--ease-out), background-color 0.2s var(--ease-state), border-color 0.2s var(--ease-state);
+    }
+
+    .quote-nav-btn:hover {
+      background: var(--indigo);
+      color: var(--ivory);
+      border-color: var(--indigo);
+    }
+
+    .quote-nav-btn:active {
+      transform: scale(0.94);
     }
 
     .stars {
@@ -1398,21 +1499,29 @@
       color: var(--ink-muted);
     }
 
-    /* Scroll reveal */
-    .reveal {
+    /* Scroll reveal (fallback only when GSAP is absent) */
+    .reveal,
+    .hero-anim {
       opacity: 1;
       transform: none;
+    }
+
+    .js-ready:not(.gsap-active) .hero-anim,
+    .js-ready:not(.gsap-active) .reveal {
+      opacity: 0;
+      transform: translateY(24px);
       transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out);
     }
 
-    .js-ready .reveal {
-      opacity: 0;
-      transform: translateY(26px);
-    }
-
-    .js-ready .reveal.is-in {
+    .js-ready:not(.gsap-active) .hero-anim.is-in,
+    .js-ready:not(.gsap-active) .reveal.is-in {
       opacity: 1;
       transform: translateY(0);
+    }
+
+    /* Prevent CSS transitions from fighting GSAP tweens */
+    .is-gsap-entering {
+      transition: none !important;
     }
 
     /* Responsive Breakpoints */
@@ -1492,22 +1601,42 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      /* Tier 1 — Remove parallax, Ken Burns zoom, and smooth-scroll hijacking */
       html {
         scroll-behavior: auto;
       }
       .hero-media img {
-        animation: none;
-        transform: scale(1);
+        animation: none !important;
+        transform: none !important;
       }
+      /* Tier 2 — Soften displacements into brief 160ms opacity dissolves */
       .js-ready .hero-anim,
       .js-ready .reveal {
-        opacity: 1;
-        transform: none;
-        transition: none;
+        transform: none !important;
+        transition: opacity 160ms ease !important;
       }
-      * {
-        transition-duration: 0.01ms !important;
+      .suite-card,
+      .exp-card,
+      .quote-card,
+      .toast,
+      .mobile-drawer,
+      .lightbox {
+        transition: opacity 160ms ease, border-color 160ms ease, background-color 160ms ease !important;
       }
+      .suite-card:hover,
+      .exp-card:hover,
+      .quote-card.is-spotlight,
+      .booking-field:focus-within {
+        transform: none !important;
+      }
+      .suite-media img,
+      .exp-media img,
+      .arch-frame img,
+      .gallery-tile img {
+        transition: none !important;
+        transform: none !important;
+      }
+      /* Tier 3 — Keep focus rings, button color feedback, and loading spinner */
     }
   </style>
 </head>
@@ -1889,6 +2018,14 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>
             </span>
             <span>4.9 / 5 · Early Patron Previews</span>
+            <div class="quote-controls" aria-label="Highlight guest impression">
+              <button type="button" class="quote-nav-btn" id="quotePrevBtn" aria-label="Previous guest impression">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="quote-nav-btn" id="quoteNextBtn" aria-label="Next guest impression">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1984,9 +2121,9 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn-pill btn-brass" style="padding: 13px 28px;">
-                <span>Send Concierge Request</span>
-                <span class="btn-arrow" aria-hidden="true">
+              <button type="submit" class="btn-pill btn-brass" id="conciergeSubmitBtn" style="padding: 13px 28px;">
+                <span id="conciergeSubmitLabel">Send Concierge Request</span>
+                <span class="btn-arrow" id="conciergeSubmitIcon" aria-hidden="true">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 9.5L9.5 2.5M9.5 2.5H4M9.5 2.5V8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
               </button>
@@ -2091,55 +2228,221 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/Flip.min.js"></script>
   <script>
     (function () {
       document.documentElement.classList.add('js-ready');
 
-      // 1. Hero entrance choreography
-      const heroAnims = document.querySelectorAll('.hero-anim');
-      requestAnimationFrame(() => {
-        heroAnims.forEach((el) => {
-          const delay = Number(el.dataset.delay || 0);
-          setTimeout(() => el.classList.add('is-in'), delay + 60);
-        });
-      });
-
-      // Fallback safety: ensure nothing stays hidden if observer stalls
-      setTimeout(() => {
-        document.querySelectorAll('.hero-anim, .reveal').forEach((el) => el.classList.add('is-in'));
-      }, 2800);
-
-      // 2. Scroll reveal + sticky header state + subtle hero parallax
       const header = document.getElementById('siteHeader');
       const heroImg = document.getElementById('heroParallaxImg');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const params = new URLSearchParams(window.location.search);
+      const forceReduce = params.get('reduce') === '1';
+      const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const isReduced = () => forceReduce || reduceMQ.matches;
 
-      const onScroll = () => {
-        const y = window.scrollY;
-        header.classList.toggle('is-scrolled', y > 48);
-        if (!reducedMotion && heroImg && y < window.innerHeight) {
-          heroImg.style.transform = `scale(1.03) translateY(${(y * 0.08).toFixed(1)}px)`;
-        }
+      // Sticky header backdrop toggle (passive scroll + ScrollTrigger)
+      const updateHeader = () => header.classList.toggle('is-scrolled', window.scrollY > 48);
+      window.addEventListener('scroll', updateHeader, { passive: true });
+      updateHeader();
+
+      // Guarantee visibility fallback if CDN is blocked/offline
+      const forceRevealAll = () => {
+        document.querySelectorAll('.hero-anim, .reveal').forEach((el) => {
+          el.classList.add('is-in');
+          el.style.opacity = '';
+          el.style.visibility = '';
+          el.style.transform = '';
+        });
       };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
 
-      const revealEls = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('is-in');
-              io.unobserve(entry.target);
+      const hasGSAP = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
+      let mm = null;
+
+      if (hasGSAP) {
+        document.documentElement.classList.add('gsap-active');
+        gsap.registerPlugin(ScrollTrigger, Flip);
+
+        // Disable CSS transition-based reveal hiding so GSAP owns scroll/hero transforms exclusively
+        document.querySelectorAll('.hero-anim, .reveal').forEach((el) => el.classList.add('is-in'));
+
+        const enterFrom = (targets, fromVars, toVars = {}) => {
+          const els = gsap.utils.toArray(targets);
+          if (!els.length) return null;
+          els.forEach((el) => el.classList.add('is-gsap-entering'));
+          return gsap.fromTo(
+            els,
+            fromVars,
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.72,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity',
+              ...toVars,
+              onComplete: () => {
+                els.forEach((el) => el.classList.remove('is-gsap-entering'));
+                if (toVars.onComplete) toVars.onComplete();
+              },
             }
-          });
-        }, { threshold: 0.06, rootMargin: '80px 0px 80px 0px' });
-        revealEls.forEach((el) => io.observe(el));
+          );
+        };
+
+        mm = gsap.matchMedia();
+        mm.add(
+          {
+            motionOK: '(prefers-reduced-motion: no-preference)',
+            motionReduce: '(prefers-reduced-motion: reduce)',
+          },
+          (context) => {
+            const { motionOK } = context.conditions;
+            const allowFullMotion = motionOK && !forceReduce;
+
+            // 1. Hero Choreography (one master timeline)
+            const heroEls = gsap.utils.toArray('.site-header, .hero-meta, .hero-title, .hero-sub, #heroBookingBar');
+            heroEls.forEach((el) => el.classList.add('is-gsap-entering'));
+
+            const heroTl = gsap.timeline({
+              defaults: { ease: 'power3.out', clearProps: 'transform,opacity' },
+              onComplete: () => heroEls.forEach((el) => el.classList.remove('is-gsap-entering')),
+            });
+
+            if (allowFullMotion) {
+              heroTl
+                .fromTo('.site-header', { y: -16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 })
+                .fromTo('.hero-meta', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, '-=0.38')
+                .fromTo('.hero-title', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.75 }, '-=0.42')
+                .fromTo('.hero-sub', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, '-=0.45')
+                .fromTo('#heroBookingBar', { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, '-=0.42');
+
+              // Subtle, damped scroll parallax on full-bleed hero backdrop
+              if (heroImg) {
+                gsap.to(heroImg, {
+                  yPercent: 10,
+                  ease: 'none',
+                  scrollTrigger: {
+                    trigger: '.hero',
+                    start: 'top top',
+                    end: 'bottom top',
+                    scrub: 0.8,
+                  },
+                });
+              }
+
+              // 2. Sanctuary editorial reveals + staggered property highlights
+              enterFrom('.sanctuary-story', { y: 24, opacity: 0 }, {
+                duration: 0.75,
+                scrollTrigger: { trigger: '#sanctuary', start: 'top 86%', once: true },
+              });
+
+              enterFrom('.highlight-item', { y: 16, opacity: 0 }, {
+                duration: 0.6,
+                stagger: 0.1,
+                scrollTrigger: { trigger: '.highlights-grid', start: 'top 90%', once: true },
+              });
+
+              enterFrom('.sanctuary-media', { y: 24, opacity: 0 }, {
+                duration: 0.8,
+                scrollTrigger: { trigger: '.sanctuary-media', start: 'top 88%', once: true },
+              });
+
+              // 3. Stays & Suites staggered card entrances
+              enterFrom('#stays .section-header-row', { y: 18, opacity: 0 }, {
+                duration: 0.65,
+                scrollTrigger: { trigger: '#stays', start: 'top 86%', once: true },
+              });
+
+              enterFrom('.suite-card', { y: 24, opacity: 0 }, {
+                duration: 0.7,
+                stagger: 0.11,
+                scrollTrigger: { trigger: '.suites-grid', start: 'top 88%', once: true },
+              });
+
+              // 4. Pondicherry Experiences, Dining, Gallery & Testimonials
+              enterFrom('#experiences .section-header-row', { y: 18, opacity: 0 }, {
+                duration: 0.65,
+                scrollTrigger: { trigger: '#experiences', start: 'top 86%', once: true },
+              });
+
+              enterFrom('.exp-card', { y: 24, opacity: 0 }, {
+                duration: 0.7,
+                stagger: 0.11,
+                scrollTrigger: { trigger: '.exp-grid', start: 'top 88%', once: true },
+              });
+
+              enterFrom('.gallery-tile', { y: 18, opacity: 0 }, {
+                duration: 0.6,
+                stagger: 0.08,
+                scrollTrigger: { trigger: '.gallery-strip', start: 'top 90%', once: true },
+              });
+
+              enterFrom('.quote-card', { y: 20, opacity: 0 }, {
+                duration: 0.65,
+                stagger: 0.1,
+                scrollTrigger: { trigger: '.impressions-grid', start: 'top 90%', once: true },
+              });
+
+              enterFrom('.inquiry-card, .location-card', { y: 22, opacity: 0 }, {
+                duration: 0.7,
+                stagger: 0.12,
+                scrollTrigger: { trigger: '#inquiry', start: 'top 92%', once: true },
+              });
+            } else {
+              // Tier 2 reduced-motion: gentle 160ms opacity dissolves, zero parallax or translations
+              heroTl
+                .fromTo('.site-header', { opacity: 0 }, { opacity: 1, duration: 0.16 })
+                .fromTo('.hero-meta, .hero-title, .hero-sub, #heroBookingBar', { opacity: 0 }, {
+                  opacity: 1,
+                  duration: 0.18,
+                  stagger: 0.04,
+                }, '<');
+
+              gsap.utils.toArray('.sanctuary-story, .sanctuary-media, .suite-card, .exp-card, .gallery-tile, .quote-card, .inquiry-card, .location-card').forEach((el) => {
+                enterFrom(el, { opacity: 0 }, {
+                  duration: 0.16,
+                  ease: 'power1.out',
+                  scrollTrigger: { trigger: el, start: 'top 94%', once: true },
+                });
+              });
+            }
+
+            // Optional ?t=N freeze harness for deterministic inspection
+            const tParam = params.get('t');
+            if (tParam !== null) {
+              heroTl.pause();
+              heroTl.seek(parseFloat(tParam) || 0);
+            }
+          }
+        );
+
+        window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+
+        // Proper GSAP & ScrollTrigger cleanup on pagehide/unmount
+        window.addEventListener('pagehide', () => {
+          if (mm) mm.revert();
+          ScrollTrigger.getAll().forEach((t) => t.kill());
+        });
       } else {
-        revealEls.forEach((el) => el.classList.add('is-in'));
+        // Fallback IntersectionObserver if GSAP CDN unavailable
+        const revealEls = document.querySelectorAll('.reveal');
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-in');
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.06, rootMargin: '80px 0px 80px 0px' });
+          revealEls.forEach((el) => io.observe(el));
+        } else {
+          forceRevealAll();
+        }
+        setTimeout(forceRevealAll, 2000);
       }
 
-      // Immediately reveal sections on anchor navigation so jumps never wait on fade-in
+      // Immediately reveal sections on anchor navigation
       document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
         anchor.addEventListener('click', () => {
           const id = anchor.getAttribute('href').slice(1);
@@ -2150,7 +2453,7 @@
         });
       });
 
-      // 3. Mobile Drawer
+      // Mobile Drawer
       const openMenuBtn = document.getElementById('openMenuBtn');
       const closeMenuBtn = document.getElementById('closeMenuBtn');
       const mobileDrawer = document.getElementById('mobileDrawer');
@@ -2175,9 +2478,10 @@
       });
       window.addEventListener('resize', () => {
         if (window.innerWidth > 900) setDrawer(false);
+        if (hasGSAP) ScrollTrigger.refresh();
       });
 
-      // 4. Default dates for Hero Availability Bar & sync to Inquiry Form
+      // Default dates for Hero Availability Bar & sync to Inquiry Form
       const checkInInput = document.getElementById('heroCheckIn');
       const checkOutInput = document.getElementById('heroCheckOut');
       const guestsSelect = document.getElementById('heroGuests');
@@ -2208,11 +2512,11 @@
         stayDatesInput.value = `${inShort} – ${outShort} · ${guestShort}`;
         const inquiryEl = document.getElementById('inquiry');
         inquiryEl.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-in'));
-        inquiryEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        inquiryEl.scrollIntoView({ behavior: isReduced() ? 'auto' : 'smooth' });
         setTimeout(() => document.getElementById('guestName').focus({ preventScroll: true }), 450);
       });
 
-      // 5. Suite Tier Tabs & Direct Selection
+      // Suite Tier Tabs (GSAP Flip layout transition when motion is allowed) & Direct Selection
       const tabs = document.querySelectorAll('.tier-tab');
       const suiteCards = document.querySelectorAll('.suite-card');
 
@@ -2221,10 +2525,24 @@
           tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
           tab.setAttribute('aria-selected', 'true');
           const filter = tab.dataset.filter;
+          const canFlip = hasGSAP && typeof window.Flip !== 'undefined' && !isReduced();
+          const state = canFlip ? Flip.getState(suiteCards) : null;
+
           suiteCards.forEach((card) => {
             const match = filter === 'all' || card.dataset.tier === filter;
             card.classList.toggle('is-hidden', !match);
           });
+
+          if (canFlip && state) {
+            Flip.from(state, {
+              duration: 0.45,
+              ease: 'power2.out',
+              stagger: 0.05,
+              onComplete: () => ScrollTrigger.refresh(),
+            });
+          } else if (hasGSAP) {
+            ScrollTrigger.refresh();
+          }
         });
       });
 
@@ -2233,12 +2551,30 @@
           suitePrefSelect.value = btn.dataset.selectSuite;
           const inquiryEl = document.getElementById('inquiry');
           inquiryEl.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-in'));
-          inquiryEl.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          inquiryEl.scrollIntoView({ behavior: isReduced() ? 'auto' : 'smooth' });
           setTimeout(() => document.getElementById('guestName').focus({ preventScroll: true }), 450);
         });
       });
 
-      // 6. Gallery Lightbox
+      // Guest Impressions Spotlight Controls
+      const quoteCards = Array.from(document.querySelectorAll('.quote-card'));
+      let spotlightIdx = -1;
+      const applyQuoteSpotlight = (idx) => {
+        quoteCards.forEach((card, i) => {
+          card.classList.toggle('is-spotlight', i === idx);
+          card.classList.toggle('is-dimmed', idx !== -1 && i !== idx);
+        });
+      };
+      document.getElementById('quoteNextBtn').addEventListener('click', () => {
+        spotlightIdx = (spotlightIdx + 1) % quoteCards.length;
+        applyQuoteSpotlight(spotlightIdx);
+      });
+      document.getElementById('quotePrevBtn').addEventListener('click', () => {
+        spotlightIdx = spotlightIdx <= 0 ? quoteCards.length - 1 : spotlightIdx - 1;
+        applyQuoteSpotlight(spotlightIdx);
+      });
+
+      // Gallery Lightbox
       const lightbox = document.getElementById('lightbox');
       const lightboxImg = document.getElementById('lightboxImg');
       const lightboxCap = document.getElementById('lightboxCap');
@@ -2261,8 +2597,12 @@
         if (e.target === lightbox) closeLightbox();
       });
 
-      // 7. Concierge Form Validation + Confirmation Toast
+      // Concierge Form Validation + Loading -> Success Button State + Confirmation Toast
       const form = document.getElementById('conciergeForm');
+      const submitBtn = document.getElementById('conciergeSubmitBtn');
+      const submitLabel = document.getElementById('conciergeSubmitLabel');
+      const submitIcon = document.getElementById('conciergeSubmitIcon');
+      const defaultArrowSvg = submitIcon.innerHTML;
       const toast = document.getElementById('inquiryToast');
       const toastMsg = document.getElementById('toastMessage');
       let toastTimer;
@@ -2304,9 +2644,26 @@
 
         if (!valid) return;
 
+        const guestName = nameEl.value.trim();
+        const guestDates = datesEl.value.trim();
         const chosenSuite = suitePrefSelect.value.split(' (')[0];
-        showToast(`Thank you, ${nameEl.value.trim()}. Your ${chosenSuite} inquiry for ${datesEl.value.trim()} is with our Pondicherry concierge.`);
-        form.reset();
+
+        submitBtn.classList.add('is-loading');
+        submitLabel.textContent = 'Sending Request…';
+        submitIcon.innerHTML = '<span class="btn-spinner"></span>';
+
+        setTimeout(() => {
+          submitLabel.textContent = 'Request Sent';
+          submitIcon.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          showToast(`Thank you, ${guestName}. Your ${chosenSuite} inquiry for ${guestDates} is with our Pondicherry concierge.`);
+          form.reset();
+
+          setTimeout(() => {
+            submitBtn.classList.remove('is-loading');
+            submitLabel.textContent = 'Send Concierge Request';
+            submitIcon.innerHTML = defaultArrowSvg;
+          }, 1800);
+        }, isReduced() ? 180 : 420);
       });
     })();
   </script>
