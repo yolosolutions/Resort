@@ -2348,3 +2348,441 @@ section[id], footer[id], div[id] {
     padding: 24px !important;
   }
 }
+
+/* ARCHITECTURAL & BOTANICAL BACKGROUND TEXTURES (3%-6% opacity) */
+.section-light,
+.section-sand {
+  position: relative;
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 80V40a40 40 0 0 1 80 0v40' fill='none' stroke='%23171a21' stroke-opacity='0.045' stroke-width='1'/%3E%3Ccircle cx='40' cy='40' r='6' fill='none' stroke='%23b55b41' stroke-opacity='0.05' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 80px 80px;
+}
+
+.experiences-section {
+  position: relative;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 85% 15%, rgba(201, 166, 107, 0.1), transparent 70%),
+    linear-gradient(180deg, var(--indigo) 0%, var(--slate) 100%);
+}
+
+/* HERO MOONLIGHT SHIMMER & GUEST STEPPER */
+.hero-moonlight-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle 420px at 72% 28%, rgba(231, 212, 179, 0.14), transparent 70%);
+  opacity: 0.75;
+}
+
+.guest-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stepper-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(247, 243, 235, 0.24);
+  background: rgba(247, 243, 235, 0.08);
+  color: var(--ivory);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: background-color 0.18s var(--ease-state), transform 0.14s var(--ease-out);
+}
+
+.stepper-btn:hover {
+  background: var(--brass);
+  color: var(--indigo);
+  border-color: var(--brass);
+}
+
+.stepper-btn:active {
+  transform: scale(0.92);
+}
+
+/* DESKTOP SCROLL PROGRESS RAIL */
+.scroll-rail {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 120px;
+  background: rgba(201, 166, 107, 0.2);
+  border-radius: 999px;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.scroll-rail-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--brass);
+  border-radius: 999px;
+  transform-origin: top center;
+  transform: scaleY(0);
+}
+
+@media (max-width: 1024px) {
+  .scroll-rail {
+    display: none;
+  }
+}
+
+/* STAY & BIKE CALCULATOR + EXPLORER STRIP */
+.calc-card {
+  margin-top: 44px;
+  background: var(--ivory);
+  border: 1px solid var(--hairline-light);
+  border-radius: 24px;
+  padding: clamp(22px, 3vw, 32px);
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 28px;
+  align-items: center;
+  box-shadow: 0 14px 36px rgba(23, 26, 33, 0.06);
+}
+
+.calc-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.calc-result {
+  background: var(--indigo);
+  color: var(--ivory);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.explorer-strip {
+  margin-top: 48px;
+  background: var(--ivory);
+  border: 1px solid var(--hairline-light);
+  border-radius: 24px;
+  padding: clamp(22px, 3vw, 32px);
+}
+
+.explorer-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 18px;
+}
+
+.explorer-pill {
+  border: 1px solid var(--hairline-light);
+  background: var(--sandstone);
+  color: var(--ink);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-state), color 0.2s var(--ease-state), transform 0.16s var(--ease-out);
+}
+
+.explorer-pill[aria-selected="true"] {
+  background: var(--indigo);
+  color: var(--ivory);
+  border-color: var(--indigo);
+}
+
+.explorer-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--sandstone);
+}
+
+/* FAQ ACCORDION (GPU-friendly grid-template-rows) */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.faq-item {
+  background: var(--ivory);
+  border: 1px solid var(--hairline-light);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.faq-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.faq-icon {
+  transition: transform 0.28s var(--ease-out);
+  flex-shrink: 0;
+}
+
+.faq-item.is-open .faq-icon {
+  transform: rotate(45deg);
+}
+
+.faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--ease-out);
+}
+
+.faq-item.is-open .faq-body {
+  grid-template-rows: 1fr;
+}
+
+.faq-body-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.faq-body-inner p {
+  margin: 0;
+  padding: 0 22px 18px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+/* FLOATING CONCIERGE SPEED-DIAL */
+.concierge-dial {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.dial-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out);
+}
+
+.concierge-dial.is-open .dial-menu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.dial-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--indigo);
+  color: var(--ivory);
+  border: 1px solid rgba(201, 166, 107, 0.35);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dial-item:hover {
+  background: var(--slate);
+  border-color: var(--brass);
+}
+
+.dial-fab {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--indigo);
+  border: 1px solid rgba(247, 243, 235, 0.3);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-state);
+}
+
+.dial-fab:hover {
+  transform: translateY(-2px);
+  background: #d7b77f;
+}
+
+@media (max-width: 900px) {
+  .calc-card,
+  .calc-controls {
+    grid-template-columns: 1fr;
+  }
+  .concierge-dial {
+    bottom: 84px;
+    right: 16px;
+  }
+}
+
+/* CUSTOM LUXURY DATE PICKER POPOVER */
+.date-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ivory);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.date-trigger svg {
+  width: 15px;
+  height: 15px;
+  color: var(--brass);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.luna-cal {
+  position: fixed;
+  z-index: 108;
+  width: min(332px, calc(100vw - 24px));
+  background: rgba(11, 17, 32, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(201, 166, 107, 0.34);
+  border-radius: 20px;
+  padding: 18px;
+  color: var(--ivory);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+}
+
+.luna-cal.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.luna-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.luna-cal-month {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--ivory);
+}
+
+.luna-cal-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.luna-cal-nav button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(247, 243, 235, 0.16);
+  background: rgba(247, 243, 235, 0.05);
+  color: var(--ivory);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.luna-cal-nav button:hover {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+.luna-cal-weekdays,
+.luna-cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.luna-cal-weekdays span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass);
+  opacity: 0.78;
+  padding-bottom: 6px;
+}
+
+.luna-cal-day {
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--ivory);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease-state), color 0.15s var(--ease-state);
+}
+
+.luna-cal-day:hover:not(:disabled) {
+  background: rgba(201, 166, 107, 0.2);
+}
+
+.luna-cal-day.is-in-range {
+  background: rgba(201, 166, 107, 0.16);
+  border-radius: 6px;
+}
+
+.luna-cal-day.is-selected {
+  background: var(--brass);
+  color: var(--indigo);
+  font-weight: 600;
+}
+
+.luna-cal-day:disabled {
+  opacity: 0.26;
+  cursor: not-allowed;
+}

@@ -1,173 +1,123 @@
 export const GST_RATE = 0.18;
 
+export const PROPERTY = {
+  name: 'Luna Park & Resort',
+  tagline1: 'Relax. Refresh. Reconnect.',
+  tagline2: 'Where Peace Meets Comfort. Stay. Relax. Reconnect.',
+  location: 'Near Auroville, Pondicherry · Minutes from Auro Beach',
+  totalRooms: 11,
+  phones: ['9790718207', '7358281898', '7338967338'],
+  primaryPhone: '9790718207',
+  website: 'www.thelunapark.com',
+};
+
 export const SUITES = [
   {
-    slug: 'garden-courtyard-suite',
-    category: 'suites',
-    categoryLabel: 'Suites',
-    name: 'Garden Courtyard Suite',
-    badge: '52 Sq M · Ground Level',
-    sizeSqM: 52,
-    maxGuests: 2,
-    bedding: 'King Carved Teak Canopy',
-    rate: 18500,
-    shortDesc:
-      'Tall heritage shutters open onto a shaded private veranda framed by frangipani, hand-trowelled lime walls, and cane seating.',
-    longDesc:
-      'Restored with breathable Tamil lime plaster and French louvered teak doors, the Garden Courtyard Suite opens directly onto a tranquil private veranda. Wake to dappled tropical light, birdsong, and single-origin South Indian filter coffee.',
-    highlights: ['Private Veranda', 'Heritage Shutters', 'Breakfast Included'],
-    amenities: [
-      '52 sq m indoor-outdoor footprint',
-      'Private frangipani garden veranda',
-      'Hand-trowelled lime plaster & cool sandstone floors',
-      'Bespoke cane & Burma teak furnishings',
-      'Complimentary breakfast at Le Jardin & Spice',
-      'Artisanal Pondicherry bath botanicals',
-    ],
-    gallery: [
-      { src: '/assets/suite-garden.jpg', caption: 'Garden Courtyard Suite — Teak Canopy & Louvered Shutters' },
-      { src: '/assets/sanctuary-arch.jpg', caption: 'Private Veranda Opening to the Tropical Colonnade' },
-      { src: '/assets/dining-jardin.jpg', caption: 'Complimentary Morning Table at Le Jardin & Spice' },
-    ],
-  },
-  {
-    slug: 'luna-plunge-pool-villa',
-    category: 'villas',
-    categoryLabel: 'Pool Villas',
-    name: 'Luna Plunge Pool Villa',
-    badge: '84 Sq M · Private Courtyard',
-    sizeSqM: 84,
+    slug: 'vintage-room',
+    category: 'all',
+    categoryLabel: '11 Rooms Available',
+    name: 'Luna Park Vintage Room',
+    badge: '11 Rooms Available · Uniform Category',
+    sizeSqM: 36,
     maxGuests: 3,
-    bedding: 'King Four-Poster + Daybed',
-    rate: 29000,
+    bedding: 'Queen / King Vintage Teak Bed',
+    rate: 3800,
     shortDesc:
-      'Designed for nocturnal stillness, featuring a private moonlit stone plunge pool, brass outdoor rain shower, and walled tropical garden.',
+      'Neat, spacious vintage-charm room near Auroville and Auro Beach, with complimentary bottled water, breakfast, and clean swimming pool access.',
     longDesc:
-      'Our signature nocturnal sanctuary. Enclosed within warm terracotta-lime courtyard walls, the Luna Plunge Pool Villa centres around a heated stone plunge pool illuminated softly after dusk, paired with a hammered-brass outdoor rain shower.',
-    highlights: ['Moonlit Plunge Pool', 'Outdoor Rain Shower', 'Private Butler'],
+      'All 11 rooms at Luna Park & Resort share the same thoughtful vintage-charm design—neat, spacious, and spotless, with a comfortable bed, complimentary bottled drinking water, morning breakfast, and direct access to our clean swimming pool.',
+    highlights: ['Complimentary Breakfast', 'Bottled Water', 'Clean Pool Access'],
     amenities: [
-      '84 sq m private walled courtyard villa',
-      'Heated moonlit stone plunge pool',
-      'Hammered-brass outdoor rain shower',
-      'Dedicated 24-hour courtyard butler',
-      'Complimentary evening turndown with vetiver mist',
-      'Breakfast in-villa or at Le Jardin & Spice',
+      'Spacious, spotless vintage-styled interior',
+      'Complimentary morning breakfast included',
+      'Complimentary bottled drinking water',
+      'Comfortable bed & crisp linens',
+      'Direct access to the clean swimming pool',
+      'Peaceful, child-friendly environment',
     ],
     gallery: [
-      { src: '/assets/villa-plunge.jpg', caption: 'Luna Plunge Pool Villa — Private Twilight Courtyard' },
-      { src: '/assets/hero-courtyard.jpg', caption: 'Nocturnal Limestone Reflections & Lantern Glow' },
-      { src: '/assets/spa-ayurveda.jpg', caption: 'Private In-Villa Vetiver & Sea-Salt Rituals' },
-    ],
-  },
-  {
-    slug: 'sea-breeze-heritage-residence',
-    category: 'residences',
-    categoryLabel: 'Heritage Residences',
-    name: 'Sea-Breeze Heritage Residence',
-    badge: '128 Sq M · Upper Heritage Wing',
-    sizeSqM: 128,
-    maxGuests: 4,
-    bedding: '2 Bedrooms · Coastal Loggia',
-    rate: 42000,
-    shortDesc:
-      'Our flagship upper-floor residence with a panoramic Bay of Bengal terrace, arched sandstone loggia, and bespoke teak furnishings.',
-    longDesc:
-      'Occupying the upper corner of our 19th-century French Quarter wing, the Sea-Breeze Heritage Residence commands uninterrupted views across Promenade Beach and the Bay of Bengal through sheer linen-draped sandstone arches.',
-    highlights: ['Panoramic Sea Terrace', 'Bespoke Furnishings', 'Sunset Aperitif'],
-    amenities: [
-      '128 sq m two-bedroom heritage wing residence',
-      'Private panoramic Bay of Bengal terrace & loggia',
-      'Separate salon & coastal dining alcove',
-      'Complimentary sunset aperitif at Nocturne Lounge',
-      'Priority late check-out & private concierge',
-      'Curated Pondicherry library & vinyl listening corner',
-    ],
-    gallery: [
-      { src: '/assets/residence-seabreeze.jpg', caption: 'Sea-Breeze Heritage Residence — Panoramic Coastal Terrace' },
-      { src: '/assets/lounge-nocturne.jpg', caption: 'Evening Sea-Breeze Aperitifs Overlooking the Bay' },
-      { src: '/assets/cycling-whitetown.jpg', caption: 'Private Dawn Promenade & White Town Access' },
+      { src: '/assets/real-room-1.jpg', caption: 'Luna Park Vintage Room — Neat, Spacious & Calm' },
+      { src: '/assets/real-room-2.jpg', caption: 'Teak Louvered Door & Crisp Vintage Interiors' },
+      { src: '/assets/real-pool.jpg', caption: 'Clean, Well-Maintained Swimming Pool' },
     ],
   },
 ];
 
 export const ADDONS = [
   {
-    id: 'airport-transfer',
-    name: 'Pondicherry Airport / Station Transfer',
-    desc: 'Private chauffeur-driven sedan from Pondicherry (PNY) or Chennai (MAA) arrival.',
-    price: 3500,
-    tag: 'One-Time Transfer',
+    id: 'rental-bike',
+    name: 'Rental Bike (Full Day)',
+    desc: 'Convenient on-site / nearby rental bike for exploring Auroville, Auro Beach, and Pondicherry.',
+    price: 500,
+    tag: 'Per Day',
   },
   {
-    id: 'nocturne-dinner',
-    name: 'Moonlit Rooftop Dinner at Nocturne',
-    desc: 'Four-course coastal Franco-Tamil tasting menu for two under brass lanterns.',
-    price: 6500,
+    id: 'outdoor-dinner',
+    name: 'Outdoor Courtyard Dinner',
+    desc: 'Relaxed evening meal for two at our single open-air outdoor dining space.',
+    price: 1200,
     tag: 'For Two Guests',
   },
   {
-    id: 'ayurveda-spa',
-    name: 'Sea-Salt Ayurveda Spa Ritual',
-    desc: '75-minute warm sesame abhyanga and Marakkanam sea-salt scrub in our stone pavilion.',
-    price: 4800,
-    tag: '75 Min Session',
+    id: 'early-checkin',
+    name: 'Early Check-In & Pool Access',
+    desc: 'Priority 11:00 AM room check-in with immediate access to the clean swimming pool.',
+    price: 800,
+    tag: 'Subject to Availability',
   },
 ];
 
 export const EXPERIENCES = [
   {
-    index: '01 · Coastal Gastronomy',
-    kicker: 'Courtyard Dining · 7:30 AM – 10:30 PM',
-    title: '“Le Jardin & Spice” Coastal Franco-Tamil Dining',
-    desc: 'Wood-fired Coromandel catch, saffron bouillabaisse, and heirloom Tamil spices served beneath a candlelit bougainvillea pergola.',
-    details: 'Menus shift daily with the morning catch from Veerampattinam harbour, paired with organic greens from our Auroville partner farms.',
-    image: '/assets/dining-jardin.jpg',
-    alt: 'Le Jardin and Spice candlelit limestone courtyard dining table under bougainvillea',
+    index: '01 · Outdoor Dining',
+    kicker: '1 Outdoor Dining Space · Open-Air',
+    title: 'Peaceful Outdoor Courtyard Dining',
+    desc: 'Enjoy complimentary breakfast and relaxed meals in our single open-air outdoor dining space surrounded by greenery.',
+    details: 'Note: Remaining and other property areas are given up, keeping the resort focused on our 11 rooms, 1 outdoor dining space, and swimming pool.',
+    image: '/assets/real-dining-1.jpg',
+    alt: 'Outdoor dining space at Luna Park and Resort near Auroville',
   },
   {
-    index: '02 · Evening Ritual',
-    kicker: 'Rooftop Bar · 6:00 PM – Midnight',
-    title: '“Nocturne” Rooftop Moonlit Lounge',
-    desc: 'Botanical infusions of vetiver, kokum, and French aperitifs poured beside brushed-brass lanterns as the Bay of Bengal glows silver.',
-    details: 'Zero-proof botanical elixirs, aged French brandies, and low-lit limestone banquettes designed for unhurried conversation.',
-    image: '/assets/lounge-nocturne.jpg',
-    alt: 'Nocturne Rooftop Moonlit Lounge overlooking the ocean under a crescent moon',
+    index: '02 · Swimming Pool',
+    kicker: 'Clean & Neat Pool · Family-Friendly',
+    title: 'Crystal-Clear Swimming Pool',
+    desc: 'Unwind in our clean, well-maintained swimming pool—consistently praised by families for its neatness and clear water.',
+    details: 'Open daily for in-house guests, steps from all 11 vintage-charm rooms.',
+    image: '/assets/real-pool.jpg',
+    alt: 'Clean swimming pool at Luna Park and Resort',
   },
   {
-    index: '03 · Wellness Sanctuary',
-    kicker: 'Private Pavilions · 9:00 AM – 8:00 PM',
-    title: 'Ayurveda & Sea-Salt Spa Rituals',
-    desc: 'Warm sesame abhyanga, Marakkanam sea-salt scrubs, and jasmine poultice therapies in quiet limestone-screened treatment rooms.',
-    details: 'Each ritual concludes with herbal hibiscus infusion in our shaded frangipani courtyard.',
-    image: '/assets/spa-ayurveda.jpg',
-    alt: 'Ayurveda and Sea-Salt Spa pavilion with hammered brass bowls and jasmine',
+    index: '03 · Rental Bikes',
+    kicker: 'On-Site & Nearby Mobility',
+    title: 'Rental Bikes for Auroville & Auro Beach',
+    desc: 'Convenient rental bikes available on-site or nearby so you can ride effortlessly to Auro Beach, Auroville, and Pondicherry.',
+    details: 'Add a full-day rental bike directly during online room checkout.',
+    image: '/assets/real-dining-2.jpg',
+    alt: 'Courtyard and pool view at Luna Park and Resort',
   },
   {
-    index: '04 · Local Immersion',
-    kicker: 'Guided Morning Departures · 6:00 AM',
-    title: 'Guided White Town Cycling & Sunrise Promenade Walks',
-    desc: 'Pedal past ochre colonial villas at first light with our resident historian, ending with single-origin South Indian filter coffee by the sea.',
-    details: 'Vintage cream bicycles, brass bells, and curated stops at hidden Franco-Tamil heritage courtyards.',
-    image: '/assets/cycling-whitetown.jpg',
-    alt: 'Vintage cream bicycles on a golden-hour cobblestone street in Pondicherry White Town',
+    index: '04 · Coastal Escape',
+    kicker: 'Minutes from Auro Beach',
+    title: 'Auroville & Auro Beach Proximity',
+    desc: 'Located near Auroville, Pondicherry and just minutes from Auro Beach—ideal for families, couples, and solo travelers.',
+    details: 'Calm, child-friendly grounds with smooth check-in and warm hospitality.',
+    image: '/assets/real-colonnade.jpg',
+    alt: 'Evening courtyard calm at Luna Park and Resort',
   },
 ];
 
 export const TESTIMONIALS = [
   {
-    quote: '“Waking up behind louvered teak shutters to jasmine and the sound of the Bay of Bengal felt worlds away from Bengaluru—yet effortless to reach.”',
-    author: 'Ananya & Vikram Rao',
-    meta: 'Bengaluru · Luna Plunge Pool Villa',
+    quote:
+      '“I recently stayed at this resort and had an absolutely wonderful experience. From the moment I arrived, the staff made me feel genuinely welcomed. The check-in process was smooth and quick. The swimming pool was clean and neat. The room itself was spacious, spotless, and beautifully decorated. The bed was incredibly comfortable, and I appreciated the little touches like complimentary bottled water and breakfast too.... And loving the vintage style resort.”',
+    author: 'Deeshitha SJ · 5/5 on Google (9 months ago)',
+    meta: 'Holiday | Family · Rooms 5.0 · Service 5.0 · Location 4.0 · Child-friendly · Great value',
   },
   {
-    quote: '“The architectural restraint is rare. Candlelight on lime plaster at Le Jardin & Spice, followed by a quiet drink at Nocturne, made our Pondicherry stay unforgettable.”',
-    author: 'Claire Delacroix',
-    meta: 'Paris · Sea-Breeze Heritage Residence',
-  },
-  {
-    quote: '“Cycling through White Town at 6 AM with their historian and returning to a cool sea-salt Ayurvedic ritual—this is coastal India at its most refined.”',
-    author: 'Rohan Mehta',
-    meta: 'Mumbai · Garden Courtyard Suite',
+    quote:
+      '“We booked the hotel for a day, very neat and clean room especially the pool water is very clean.. We really had a pleasant time staying there with family.. Thank you so much for the esteemed services!!”',
+    author: 'Hema Priya · 5/5',
+    meta: 'Family Stay · Clean Rooms & Pool',
   },
 ];
 
@@ -186,9 +136,9 @@ export function calcNights(checkIn, checkOut) {
 export function defaultDates() {
   const today = new Date();
   const d1 = new Date(today);
-  d1.setDate(today.getDate() + 14);
+  d1.setDate(today.getDate() + 1);
   const d2 = new Date(d1);
-  d2.setDate(d1.getDate() + 3);
+  d2.setDate(d1.getDate() + 1);
   const fmt = (d) => d.toISOString().split('T')[0];
   return { checkIn: fmt(d1), checkOut: fmt(d2) };
 }

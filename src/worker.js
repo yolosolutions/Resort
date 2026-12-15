@@ -1,13 +1,11 @@
 const SUITES = {
-  'garden-courtyard-suite': { name: 'Garden Courtyard Suite', rate: 18500 },
-  'luna-plunge-pool-villa': { name: 'Luna Plunge Pool Villa', rate: 29000 },
-  'sea-breeze-heritage-residence': { name: 'Sea-Breeze Heritage Residence', rate: 42000 },
+  'vintage-room': { name: 'Luna Park Vintage Room', rate: 3800 },
 };
 
 const ADDONS = {
-  'airport-transfer': { name: 'Pondicherry Airport / Station Transfer', price: 3500 },
-  'nocturne-dinner': { name: 'Moonlit Rooftop Dinner at Nocturne', price: 6500 },
-  'ayurveda-spa': { name: 'Sea-Salt Ayurveda Spa Ritual', price: 4800 },
+  'rental-bike': { name: 'Rental Bike (Full Day)', price: 500 },
+  'outdoor-dinner': { name: 'Outdoor Courtyard Dinner', price: 1200 },
+  'early-checkin': { name: 'Early Check-In & Pool Access', price: 800 },
 };
 
 const GST_RATE = 0.18;

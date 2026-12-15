@@ -22,7 +22,7 @@ function loadStore() {
     checkIn: defs.checkIn,
     checkOut: defs.checkOut,
     guests: '2 Guests',
-    suiteSlug: SUITES[1].slug,
+    suiteSlug: SUITES[0].slug,
     addons: [],
     customer: { name: '', email: '', phone: '', arrivalTime: '2:00 PM (Standard)', requests: '' },
     lastOrder: null,
@@ -82,20 +82,19 @@ const initialLoader = document.getElementById('initialLoader');
 
 function getRouteLoaderMeta(pathname) {
   const p = pathname.replace(/\/+$/, '') || '/';
-  if (p === '/') return { eyebrow: 'White Town · Puducherry', title: 'Luna Park <em>Sanctuary</em>' };
-  if (p === '/stays') return { eyebrow: '24 Private Suites & Villas', title: 'Stays &amp; <em>Suites</em>' };
+  if (p === '/') return { eyebrow: 'Near Auroville · Pondicherry', title: 'Luna Park &amp; <em>Resort</em>' };
+  if (p === '/stays') return { eyebrow: '11 Vintage-Charm Rooms', title: 'Stays &amp; <em>Rooms</em>' };
   if (p.startsWith('/stays/')) {
     const slug = p.replace('/stays/', '');
     const suite = SUITES.find((s) => s.slug === slug);
     if (suite) return { eyebrow: suite.badge, title: suite.name };
   }
-  if (p === '/experiences') return { eyebrow: 'Pondicherry Immersion', title: 'Curated <em>Rituals</em>' };
-  if (p === '/dining') return { eyebrow: 'Coastal Franco-Tamil', title: 'Le Jardin &amp; <em>Nocturne</em>' };
+  if (p === '/experiences' || p === '/dining') return { eyebrow: '1 Outdoor Dining · Pool · Rental Bikes', title: 'Dining &amp; <em>Experiences</em>' };
   if (p === '/gallery') return { eyebrow: 'Visual Journal', title: 'Nine <em>Frames</em>' };
-  if (p === '/location') return { eyebrow: '11.9341° N · 79.8306° E', title: 'White Town <em>Coast</em>' };
-  if (p === '/booking') return { eyebrow: 'Reservation & Payment', title: 'Sanctuary <em>Checkout</em>' };
+  if (p === '/location') return { eyebrow: 'Near Auroville & Auro Beach', title: 'Pondicherry <em>Location</em>' };
+  if (p === '/booking') return { eyebrow: 'Reservation & Payment', title: 'Resort <em>Checkout</em>' };
   if (p === '/booking/status') return { eyebrow: 'Reservation Dossier', title: 'Booking <em>Status</em>' };
-  return { eyebrow: 'Luna Park — Pondicherry', title: 'Moonlit <em>Sanctuary</em>' };
+  return { eyebrow: 'Luna Park & Resort', title: 'Relax. Refresh. <em>Reconnect.</em>' };
 }
 const toast = document.getElementById('inquiryToast');
 const toastMsg = document.getElementById('toastMessage');
@@ -121,6 +120,7 @@ function showToast(title, msg) {
 }
 
 /* Scroll Effects (Header, Parallax, Manifesto Words) */
+const scrollRailFill = document.getElementById('scrollRailFill');
 let manifesto = null;
 let manifestoWords = [];
 let heroImg = null;
@@ -130,6 +130,11 @@ function updateOnScroll() {
   ticking = false;
   const y = window.scrollY;
   header.classList.toggle('is-scrolled', y > 48);
+
+  if (scrollRailFill) {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    scrollRailFill.style.transform = `scaleY(${Math.min(1, Math.max(0, y / maxScroll)).toFixed(3)})`;
+  }
 
   const isDesktop = window.matchMedia('(min-width: 1024px) and (hover: hover)').matches;
   if (!reducedMotion && heroImg && isDesktop && y < window.innerHeight * 1.1) {
@@ -318,6 +323,11 @@ function navigate(to) {
 }
 
 document.addEventListener('click', (e) => {
+  const qvBtn = e.target.closest('[data-quick-view]');
+  if (qvBtn) {
+    openQuickView(qvBtn.dataset.quickView);
+    return;
+  }
   const link = e.target.closest('a[data-link]');
   if (!link) return;
   const href = link.getAttribute('href');
@@ -334,8 +344,7 @@ function updateActiveNav(pathname) {
     const href = a.getAttribute('href') || '';
     const active =
       (href === '/stays' && pathname.startsWith('/stays')) ||
-      (href === '/experiences' && pathname === '/experiences') ||
-      (href === '/dining' && pathname === '/dining') ||
+      (href === '/experiences' && (pathname === '/experiences' || pathname === '/dining')) ||
       (href === '/gallery' && pathname === '/gallery') ||
       (href === '/location' && pathname === '/location');
     a.classList.toggle('is-active', active);
@@ -360,6 +369,107 @@ closeMenuBtn.addEventListener('click', () => setDrawer(false));
 window.addEventListener('resize', () => {
   if (window.innerWidth > 900) setDrawer(false);
 });
+
+const calEl = document.getElementById('lunaDatePicker');
+const calMonthLabel = document.getElementById('calMonthLabel');
+const calDaysGrid = document.getElementById('calDaysGrid');
+let calActiveField = 'checkIn';
+let calViewDate = new Date();
+let calOnPick = null;
+
+function fmtDisplayDate(iso) {
+  if (!iso) return 'Select date';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function closeCalendar() {
+  if (!calEl) return;
+  calEl.classList.remove('is-open');
+  calEl.setAttribute('aria-hidden', 'true');
+}
+
+function renderCalendarGrid() {
+  if (!calDaysGrid || !calMonthLabel) return;
+  const year = calViewDate.getFullYear();
+  const month = calViewDate.getMonth();
+  calMonthLabel.textContent = new Date(year, month, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += '<span></span>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isPast = iso < todayIso;
+    const isStart = iso === store.checkIn;
+    const isEnd = iso === store.checkOut;
+    const inRange = store.checkIn && store.checkOut && iso > store.checkIn && iso < store.checkOut;
+    const cls = ['luna-cal-day', isStart || isEnd ? 'is-selected' : '', inRange ? 'is-in-range' : ''].filter(Boolean).join(' ');
+    html += `<button type="button" class="${cls}" data-cal-iso="${iso}" ${isPast ? 'disabled' : ''}>${d}</button>`;
+  }
+  calDaysGrid.innerHTML = html;
+}
+
+function openCalendar(anchorBtn, field, onPick) {
+  if (!calEl || !anchorBtn) return;
+  calActiveField = field;
+  calOnPick = onPick;
+  const seed = store[field] || store.checkIn;
+  if (seed) {
+    const [y, m] = seed.split('-').map(Number);
+    calViewDate = new Date(y, m - 1, 1);
+  }
+  renderCalendarGrid();
+  const rect = anchorBtn.getBoundingClientRect();
+  const top = Math.min(window.innerHeight - 330, rect.bottom + 10);
+  const left = Math.max(12, Math.min(window.innerWidth - 344, rect.left));
+  calEl.style.top = `${Math.max(12, top)}px`;
+  calEl.style.left = `${left}px`;
+  calEl.classList.add('is-open');
+  calEl.setAttribute('aria-hidden', 'false');
+}
+
+if (calEl) {
+  document.getElementById('calPrevBtn').addEventListener('click', () => {
+    calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() - 1, 1);
+    renderCalendarGrid();
+  });
+  document.getElementById('calNextBtn').addEventListener('click', () => {
+    calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + 1, 1);
+    renderCalendarGrid();
+  });
+  calDaysGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cal-iso]');
+    if (!btn) return;
+    const iso = btn.dataset.calIso;
+    if (calActiveField === 'checkIn') {
+      let nextOut = store.checkOut;
+      if (!nextOut || nextOut <= iso) {
+        const d = new Date(iso);
+        d.setDate(d.getDate() + 1);
+        nextOut = d.toISOString().split('T')[0];
+      }
+      saveStore({ checkIn: iso, checkOut: nextOut });
+      calActiveField = 'checkOut';
+      renderCalendarGrid();
+    } else {
+      if (iso <= store.checkIn) {
+        saveStore({ checkIn: iso });
+      } else {
+        saveStore({ checkOut: iso });
+        closeCalendar();
+      }
+    }
+    if (calOnPick) calOnPick();
+  });
+  document.addEventListener('click', (e) => {
+    if (!calEl.classList.contains('is-open')) return;
+    if (!calEl.contains(e.target) && !e.target.closest('[data-open-cal]')) closeCalendar();
+  });
+}
 
 /* Lightbox */
 const lightbox = document.getElementById('lightbox');
@@ -440,6 +550,55 @@ document.getElementById('cfSimWebhook').addEventListener('click', () => {
   closeCfModal({ status: 'WEBHOOK_DEMO', method: 'Cashfree Sandbox Webhook' });
 });
 
+/* Room Quick-Preview Modal */
+const qvModal = document.getElementById('roomQuickModal');
+function closeQuickView() {
+  if (!qvModal) return;
+  qvModal.classList.remove('is-open');
+  document.body.style.overflow = '';
+  if (lenis) lenis.start();
+}
+function openQuickView(slug) {
+  const suite = SUITES.find((s) => s.slug === slug);
+  if (!suite || !qvModal) return;
+  document.getElementById('qvBadge').textContent = `${suite.badge} · Up to ${suite.maxGuests} Guests`;
+  document.getElementById('qvTitle').textContent = suite.name;
+  document.getElementById('qvImg').src = suite.gallery[0].src;
+  document.getElementById('qvImg').alt = suite.name;
+  document.getElementById('qvDesc').textContent = suite.longDesc;
+  document.getElementById('qvAmenities').innerHTML = suite.amenities.slice(0, 6).map((a) => `<li>${a}</li>`).join('');
+  document.getElementById('qvRate').textContent = `${formatINR(suite.rate)} / night`;
+  document.getElementById('qvBookLink').setAttribute('href', `/stays/${suite.slug}`);
+  qvModal.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  if (lenis) lenis.stop();
+}
+if (qvModal) {
+  document.getElementById('qvCloseBtn').addEventListener('click', closeQuickView);
+  qvModal.addEventListener('click', (e) => { if (e.target === qvModal) closeQuickView(); });
+  document.getElementById('qvBookLink').addEventListener('click', () => closeQuickView());
+}
+
+/* Floating Concierge Speed-Dial */
+const conciergeDial = document.getElementById('conciergeDial');
+const dialToggleBtn = document.getElementById('dialToggleBtn');
+const dialMenu = document.getElementById('dialMenu');
+if (conciergeDial && dialToggleBtn) {
+  dialToggleBtn.addEventListener('click', () => {
+    const open = !conciergeDial.classList.contains('is-open');
+    conciergeDial.classList.toggle('is-open', open);
+    dialToggleBtn.setAttribute('aria-expanded', String(open));
+    if (dialMenu) dialMenu.setAttribute('aria-hidden', String(!open));
+  });
+  conciergeDial.querySelectorAll('[data-copy-phone]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const num = btn.dataset.copyPhone;
+      try { await navigator.clipboard.writeText(num); } catch {}
+      showToast('Phone Copied', `${num} copied. Tap to call +91 ${num} anytime.`);
+    });
+  });
+}
+
 /* VIEWS */
 function renderSuiteCard(suite, nights = 1, showTotal = false) {
   const total = suite.rate * nights;
@@ -460,9 +619,12 @@ function renderSuiteCard(suite, nights = 1, showTotal = false) {
             ${showTotal ? `${nights} Night${nights > 1 ? 's' : ''} Total` : 'From'}
             <strong>${formatINR(showTotal ? total : suite.rate)} <span style="font-family:var(--font-sans);font-size:12px;font-weight:400;color:var(--ink-muted);">${showTotal ? '+ GST' : '/ night'}</span></strong>
           </div>
-          <a href="/stays/${suite.slug}" data-link class="btn-pill btn-suite">
-            <span>View Suite</span>
-          </a>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn-pill btn-outline-light" style="padding:9px 13px;font-size:12px;" data-quick-view="${suite.slug}">Quick View</button>
+            <a href="/stays/${suite.slug}" data-link class="btn-pill btn-suite">
+              <span>View Room</span>
+            </a>
+          </div>
         </div>
       </div>
     </article>
@@ -470,45 +632,54 @@ function renderSuiteCard(suite, nights = 1, showTotal = false) {
 }
 
 function renderHome() {
-  document.title = 'Luna Park — Pondicherry | Moonlit French-Tamil Coastal Sanctuary';
+  document.title = 'Luna Park & Resort — Pondicherry | Relax. Refresh. Reconnect.';
   appRoot.innerHTML = `
-    <section class="hero" aria-label="Luna Park Resort Hero">
+    <section class="hero" aria-label="Luna Park & Resort Hero">
       <div class="hero-media">
-        <img src="/assets/hero-courtyard.jpg" alt="Moonlit French-Tamil limestone courtyard with reflecting pool and arched colonnades overlooking the Bay of Bengal in Pondicherry" id="heroParallaxImg" />
+        <img src="/assets/real-hero.jpg" alt="Twilight courtyard and clean swimming pool at Luna Park and Resort near Auroville, Pondicherry" id="heroParallaxImg" />
       </div>
+      <div class="hero-moonlight-shimmer" aria-hidden="true"></div>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="container hero-content">
         <div class="hero-grid">
           <div class="hero-copy">
             <div class="hero-meta appear appear--blur" style="--d:0.18s">
               <span class="hero-meta-dot" aria-hidden="true"></span>
-              <span>White Town · Bay of Bengal · Puducherry</span>
+              <span>Near Auroville · Minutes from Auro Beach · Pondicherry</span>
             </div>
             <h1 class="hero-title">
-              <span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">Moonlit Calm by</span></span>
-              <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">the <em>Coromandel</em> Sea</span></span>
+              <span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">Where Peace Meets Comfort.</span></span>
+              <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">Relax. <em>Refresh.</em> Reconnect.</span></span>
             </h1>
             <p class="hero-sub appear appear--soft" style="--d:0.68s">
-              A 24-suite French-Tamil coastal sanctuary where arched limestone courtyards, private plunge pools, and sea breezes unfold steps from Promenade Beach.
+              Stay. Relax. Reconnect. An 11-room vintage-charm retreat near Auroville and Auro Beach—ideal for families, couples, and solo travelers.
             </p>
           </div>
           <form class="booking-bar appear appear--bar" style="--d:0.84s" id="heroBookingBar" aria-label="Check stay availability">
             <div class="booking-field">
-              <label for="heroCheckIn">Check-In</label>
-              <input type="date" id="heroCheckIn" value="${store.checkIn}" required />
+              <label>Check-In</label>
+              <button type="button" class="date-trigger" data-open-cal="checkIn" id="heroCheckInBtn">
+                <span id="heroCheckInText">${fmtDisplayDate(store.checkIn)}</span>
+                <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+              <input type="hidden" id="heroCheckIn" value="${store.checkIn}" />
             </div>
             <div class="booking-field">
-              <label for="heroCheckOut">Check-Out</label>
-              <input type="date" id="heroCheckOut" value="${store.checkOut}" required />
+              <label>Check-Out</label>
+              <button type="button" class="date-trigger" data-open-cal="checkOut" id="heroCheckOutBtn">
+                <span id="heroCheckOutText">${fmtDisplayDate(store.checkOut)}</span>
+                <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+              <input type="hidden" id="heroCheckOut" value="${store.checkOut}" />
             </div>
             <div class="booking-field">
-              <label for="heroGuests">Guests</label>
-              <select id="heroGuests">
-                <option value="2 Guests" ${store.guests === '2 Guests' ? 'selected' : ''}>2 Guests · 1 Suite</option>
-                <option value="1 Guest" ${store.guests === '1 Guest' ? 'selected' : ''}>1 Guest · 1 Suite</option>
-                <option value="3 Guests" ${store.guests === '3 Guests' ? 'selected' : ''}>3 Guests · Villa</option>
-                <option value="4 Guests" ${store.guests === '4 Guests' ? 'selected' : ''}>4 Guests · Residence</option>
-              </select>
+              <label>Guests</label>
+              <div class="guest-stepper">
+                <button type="button" class="stepper-btn" id="heroGuestDec" aria-label="Decrease guests">−</button>
+                <span id="heroGuestLabel" style="font-size:14px;color:var(--ivory);white-space:nowrap;">${store.guests}</span>
+                <button type="button" class="stepper-btn" id="heroGuestInc" aria-label="Increase guests">+</button>
+              </div>
+              <input type="hidden" id="heroGuests" value="${store.guests}" />
             </div>
             <button type="submit" class="btn-pill btn-brass booking-submit">
               <span>Check Availability</span>
@@ -524,34 +695,34 @@ function renderHome() {
         <div class="sanctuary-grid">
           <div class="sanctuary-story" data-reveal>
             <span class="eyebrow">The Sanctuary</span>
-            <h2 class="display-h2" style="margin-top: 14px;">Sunlit Limestone by Day,<br /><em>Indigo Stillness</em> by Night</h2>
+            <h2 class="display-h2" style="margin-top: 14px;">Vintage Charm Meets<br /><em>Modern Comfort</em></h2>
             <p class="sanctuary-lead scroll-words" id="sanctuaryManifesto">
-              Tucked behind a quiet bougainvillea-draped facade in Pondicherry's French Quarter, Luna Park honours two coastal lineages in one unhurried retreat.
+              Tucked near Auroville and just minutes from Auro Beach, Luna Park &amp; Resort offers 11 neat, spacious rooms in a peaceful, family-friendly setting.
             </p>
             <p class="sanctuary-body">
-              Restored 19th-century lime-plaster colonnades open onto frangipani-scented tropical gardens and a moonlit saltwater courtyard pool. Five minutes on foot from the historic Promenade Beach and twenty minutes from the forested calm of Auroville, every corridor catches the Coromandel breeze.
+              Enjoy a clean, well-maintained swimming pool, 1 open-air outdoor dining space (with remaining property areas given up), complimentary bottled water and breakfast, and rental bikes for exploring Auroville and Pondicherry.
             </p>
             <div class="highlights-grid" data-stagger="120" data-stagger-base="80">
               <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
-                <strong data-count="24">24</strong>
-                <span>Private Suites &amp; Courtyard Villas</span>
-              </div>
-              <div class="highlight-item" data-reveal>
-                <strong>Moonlit</strong>
-                <span>Saltwater Pool Courtyard</span>
+                <strong data-count="11">11</strong>
+                <span>Vintage-Charm Rooms Available</span>
               </div>
               <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
-                <strong><span data-count="5">5</span> Mins</strong>
-                <span>Walk to Promenade Beach</span>
+                <strong data-count="1">1</strong>
+                <span>Outdoor Dining Space</span>
+              </div>
+              <div class="highlight-item" data-reveal>
+                <strong>Pool &amp; Bikes</strong>
+                <span>Clean Pool · Auro Beach Nearby</span>
               </div>
             </div>
           </div>
           <div class="sanctuary-media" data-reveal="scale" style="--rd:140ms">
             <div class="arch-frame">
-              <img src="/assets/sanctuary-arch.jpg" alt="Sunlit Pondicherry arched colonnade with sage louvered shutters" loading="lazy" />
+              <img src="/assets/real-colonnade.jpg" alt="Colonnade walkway and clean swimming pool at Luna Park and Resort" loading="lazy" />
               <div class="arch-caption">
-                <span>14 Rue Romain Rolland · White Town</span>
-                <span>20 Mins to Auroville</span>
+                <span>Near Auroville · Pondicherry</span>
+                <span>Minutes to Auro Beach</span>
               </div>
             </div>
           </div>
@@ -563,16 +734,70 @@ function renderHome() {
       <div class="container">
         <div class="section-header-row" data-reveal>
           <div>
-            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Stays &amp; Suites</span>
-            <h2 class="display-h2">Three Signatures of <em>Coastal Living</em></h2>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Stays &amp; Rooms</span>
+            <h2 class="display-h2">11 Identical <em>Vintage-Charm</em> Rooms</h2>
           </div>
           <a href="/stays" data-link class="btn-pill btn-outline-light">
-            <span>Compare All Suites</span>
+            <span>View Room &amp; Rates</span>
             <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
           </a>
         </div>
-        <div class="suites-grid" data-stagger="110" data-stagger-base="60">
+        <div class="suites-grid" style="grid-template-columns: minmax(0, 520px);" data-stagger="110" data-stagger-base="60">
           ${SUITES.map((s) => renderSuiteCard(s, 1, false)).join('')}
+        </div>
+
+        <!-- Interactive Stay & Bike Cost Calculator -->
+        <div class="calc-card" data-reveal>
+          <div>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Instant Stay Estimator</span>
+            <h3 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 6px;">Stay &amp; Rental Bike Calculator</h3>
+            <p style="font-size:13.5px;color:var(--ink-muted);margin:0;">Estimate your stay across up to 11 rooms with optional rental bikes (₹500/day) and 18% GST.</p>
+            <div class="calc-controls">
+              <div class="light-field">
+                <label for="calcSuite">Room Category</label>
+                <select id="calcSuite">
+                  ${SUITES.map((s) => `<option value="${s.slug}">${s.name} (${formatINR(s.rate)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="light-field">
+                <label for="calcNights">Nights</label>
+                <input type="number" id="calcNights" min="1" max="14" value="2" />
+              </div>
+              <div class="light-field">
+                <label for="calcRooms">Rooms (Max 11)</label>
+                <input type="number" id="calcRooms" min="1" max="11" value="1" />
+              </div>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:10px;margin-top:14px;font-size:13.5px;cursor:pointer;">
+              <input type="checkbox" id="calcBike" style="width:16px;height:16px;accent-color:var(--terracotta);" />
+              <span>Add Rental Bike for Auroville &amp; Auro Beach (+₹500 / day)</span>
+            </label>
+          </div>
+          <div class="calc-result">
+            <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--brass);">Estimated Total (incl. 18% GST)</div>
+            <div id="calcTotal" style="font-family:var(--font-display);font-size:2.4rem;font-weight:500;line-height:1;">₹8,968</div>
+            <div id="calcMeta" style="font-size:12.5px;opacity:0.78;">1 Room · 2 Nights · Complimentary Breakfast &amp; Water</div>
+            <button type="button" id="calcBookBtn" class="btn-pill btn-brass" style="margin-top:4px;"><span>Book Calculated Stay</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></button>
+          </div>
+        </div>
+
+        <!-- Interactive Pondicherry & Auroville Explorer Strip -->
+        <div class="explorer-strip" data-reveal>
+          <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Nearby Highlights</span>
+          <h3 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 0;">Explore from <em>Luna Park &amp; Resort</em></h3>
+          <div class="explorer-pills" role="tablist" aria-label="Nearby Pondicherry spots">
+            <button type="button" class="explorer-pill" role="tab" aria-selected="true" data-spot="auro-beach">Auro Beach · 5 mins</button>
+            <button type="button" class="explorer-pill" role="tab" aria-selected="false" data-spot="auroville">Auroville Matrimandir · 10 mins</button>
+            <button type="button" class="explorer-pill" role="tab" aria-selected="false" data-spot="whitetown">White Town &amp; Promenade · 18 mins</button>
+            <button type="button" class="explorer-pill" role="tab" aria-selected="false" data-spot="serenity">Serenity Beach · 12 mins</button>
+          </div>
+          <div class="explorer-panel">
+            <div>
+              <strong id="spotTitle" style="font-size:16px;display:block;margin-bottom:4px;">Auro Beach (5 mins by Rental Bike)</strong>
+              <span id="spotDesc" style="font-size:14px;color:var(--ink-muted);">Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.</span>
+            </div>
+            <a href="/location" data-link class="btn-pill btn-outline-light"><span>View Location Guide</span></a>
+          </div>
         </div>
       </div>
     </section>
@@ -615,21 +840,21 @@ function renderHome() {
             <span style="font-size:13px; color: rgba(247,243,235,0.62);">Click any frame to inspect</span>
           </div>
           <div class="gallery-strip">
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/hero-courtyard.jpg" data-lightbox-cap="The Reflecting Courtyard at Twilight — Bay of Bengal Horizon">
-              <img src="/assets/hero-courtyard.jpg" alt="Twilight reflecting courtyard" loading="lazy" />
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-hero.jpg" data-lightbox-cap="Luna Park & Resort — Twilight Courtyard & Pool">
+              <img src="/assets/real-hero.jpg" alt="Twilight courtyard" loading="lazy" />
               <span class="gallery-tile-label">Twilight Courtyard</span>
             </button>
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/villa-plunge.jpg" data-lightbox-cap="Luna Plunge Pool Villa — Private Nocturnal Swim">
-              <img src="/assets/villa-plunge.jpg" alt="Private moonlit plunge pool" loading="lazy" />
-              <span class="gallery-tile-label">Moonlit Plunge</span>
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-pool.jpg" data-lightbox-cap="Clean, Well-Maintained Swimming Pool">
+              <img src="/assets/real-pool.jpg" alt="Clean swimming pool" loading="lazy" />
+              <span class="gallery-tile-label">Swimming Pool</span>
             </button>
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/sanctuary-arch.jpg" data-lightbox-cap="Morning Light Through French-Tamil Colonnades">
-              <img src="/assets/sanctuary-arch.jpg" alt="Morning colonnade light" loading="lazy" />
-              <span class="gallery-tile-label">Heritage Arches</span>
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-room-1.jpg" data-lightbox-cap="Luna Park Vintage Room — Neat & Spacious">
+              <img src="/assets/real-room-1.jpg" alt="Luna Park Vintage Room" loading="lazy" />
+              <span class="gallery-tile-label">Vintage Room</span>
             </button>
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/residence-seabreeze.jpg" data-lightbox-cap="Sea-Breeze Residence — Upper Coastal Loggia">
-              <img src="/assets/residence-seabreeze.jpg" alt="Coastal terrace loggia" loading="lazy" />
-              <span class="gallery-tile-label">Coastal Loggia</span>
+            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-dining-1.jpg" data-lightbox-cap="1 Open-Air Outdoor Dining Space">
+              <img src="/assets/real-dining-1.jpg" alt="Outdoor dining space" loading="lazy" />
+              <span class="gallery-tile-label">Outdoor Dining</span>
             </button>
           </div>
         </div>
@@ -645,10 +870,10 @@ function renderHome() {
           </div>
           <div style="display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-muted);">
             <span class="stars" aria-label="5 out of 5 stars">${starSvg.repeat(5)}</span>
-            <span>4.9 / 5 · Early Patron Previews</span>
+            <span>5.0 / 5 · Verified Google Reviews</span>
           </div>
         </div>
-        <div class="impressions-grid" data-stagger="100" data-stagger-base="60">
+        <div class="impressions-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));" data-stagger="100" data-stagger-base="60">
           ${TESTIMONIALS.map(
             (t) => `
             <article class="quote-card" data-reveal>
@@ -661,9 +886,66 @@ function renderHome() {
           `
           ).join('')}
         </div>
+
+        <!-- Interactive FAQ Accordion & House Rules -->
+        <div style="margin-top:56px;padding-top:44px;border-top:1px solid var(--hairline-light);" data-reveal>
+          <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Guest Information</span>
+          <h3 class="display-h2" style="font-size:clamp(1.9rem,3.2vw,2.7rem);margin-top:10px;">House Rules &amp; <em>FAQs</em></h3>
+          <div class="faq-list" id="faqList">
+            <div class="faq-item is-open">
+              <button type="button" class="faq-trigger" aria-expanded="true">
+                <span>What are check-in and check-out timings?</span>
+                <span class="faq-icon">+</span>
+              </button>
+              <div class="faq-body"><div class="faq-body-inner"><p>Standard check-in is 2:00 PM and check-out is 11:00 AM, with a smooth, quick welcome at reception. Early check-in can be requested during checkout.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Is breakfast and bottled water included?</span>
+                <span class="faq-icon">+</span>
+              </button>
+              <div class="faq-body"><div class="faq-body-inner"><p>Yes—every room includes complimentary bottled drinking water and morning breakfast served at our outdoor dining space.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Are rental bikes and swimming pool access available?</span>
+                <span class="faq-icon">+</span>
+              </button>
+              <div class="faq-body"><div class="faq-body-inner"><p>Yes. Our clean, neat swimming pool is open daily for guests, and rental bikes are available on-site or nearby (valid driving license required) for Auroville and Auro Beach rides.</p></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Can families or groups book multiple rooms?</span>
+                <span class="faq-icon">+</span>
+              </button>
+              <div class="faq-body"><div class="faq-body-inner"><p>Luna Park &amp; Resort has strictly 11 vintage-charm rooms in a peaceful, child-friendly setting. Call 9790718207, 7358281898, or 7338967338 for group bookings.</p></div></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   `;
+
+  let guestCount = parseInt(store.guests, 10) || 2;
+  const guestLabel = document.getElementById('heroGuestLabel');
+  const guestInput = document.getElementById('heroGuests');
+  const syncGuests = (n) => {
+    guestCount = Math.max(1, Math.min(4, n));
+    const txt = `${guestCount} Guest${guestCount > 1 ? 's' : ''}`;
+    if (guestLabel) guestLabel.textContent = txt;
+    if (guestInput) guestInput.value = txt;
+  };
+  document.getElementById('heroGuestDec')?.addEventListener('click', () => syncGuests(guestCount - 1));
+  document.getElementById('heroGuestInc')?.addEventListener('click', () => syncGuests(guestCount + 1));
+
+  const syncHeroDates = () => {
+    document.getElementById('heroCheckIn').value = store.checkIn;
+    document.getElementById('heroCheckOut').value = store.checkOut;
+    document.getElementById('heroCheckInText').textContent = fmtDisplayDate(store.checkIn);
+    document.getElementById('heroCheckOutText').textContent = fmtDisplayDate(store.checkOut);
+  };
+  document.getElementById('heroCheckInBtn')?.addEventListener('click', (e) => openCalendar(e.currentTarget, 'checkIn', syncHeroDates));
+  document.getElementById('heroCheckOutBtn')?.addEventListener('click', (e) => openCalendar(e.currentTarget, 'checkOut', syncHeroDates));
 
   document.getElementById('heroBookingBar').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -672,6 +954,57 @@ function renderHome() {
     const guests = document.getElementById('heroGuests').value;
     saveStore({ checkIn, checkOut, guests });
     navigate(`/stays?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}&guests=${encodeURIComponent(guests)}`);
+  });
+
+  // Stay & Bike Calculator
+  const updateCalc = () => {
+    const slug = document.getElementById('calcSuite').value;
+    const nights = Math.max(1, Math.min(14, Number(document.getElementById('calcNights').value) || 1));
+    const rooms = Math.max(1, Math.min(11, Number(document.getElementById('calcRooms').value) || 1));
+    const bike = document.getElementById('calcBike').checked;
+    const suite = SUITES.find((s) => s.slug === slug) || SUITES[0];
+    const sub = suite.rate * nights * rooms + (bike ? 500 * nights : 0);
+    const total = Math.round(sub * (1 + GST_RATE));
+    document.getElementById('calcTotal').textContent = formatINR(total);
+    document.getElementById('calcMeta').textContent = `${rooms} Room${rooms > 1 ? 's' : ''} · ${nights} Night${nights > 1 ? 's' : ''}${bike ? ' · + Rental Bike' : ''} · Breakfast & Water Included`;
+  };
+  ['calcSuite', 'calcNights', 'calcRooms', 'calcBike'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', updateCalc);
+    document.getElementById(id)?.addEventListener('change', updateCalc);
+  });
+  updateCalc();
+  document.getElementById('calcBookBtn')?.addEventListener('click', () => {
+    const slug = document.getElementById('calcSuite').value;
+    const bike = document.getElementById('calcBike').checked;
+    saveStore({ suiteSlug: slug, addons: bike ? ['rental-bike'] : [] });
+    navigate(`/stays/${slug}`);
+  });
+
+  // Explorer Strip
+  const SPOTS = {
+    'auro-beach': ['Auro Beach (5 mins by Rental Bike)', 'Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.'],
+    auroville: ['Auroville Matrimandir (10 mins drive)', 'Peaceful forested lanes, boutique cafés, and the iconic Matrimandir viewing point.'],
+    whitetown: ['White Town & Promenade (18 mins ride)', 'French-colonial boulevards, seaside promenade, and heritage cafés in Pondicherry.'],
+    serenity: ['Serenity Beach (12 mins ride)', 'Popular sunrise surf spot and fishing pier along the Coromandel coast.'],
+  };
+  appRoot.querySelectorAll('.explorer-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      appRoot.querySelectorAll('.explorer-pill').forEach((p) => p.setAttribute('aria-selected', 'false'));
+      pill.setAttribute('aria-selected', 'true');
+      const [title, desc] = SPOTS[pill.dataset.spot] || SPOTS['auro-beach'];
+      document.getElementById('spotTitle').textContent = title;
+      document.getElementById('spotDesc').textContent = desc;
+    });
+  });
+
+  // FAQ Accordion
+  appRoot.querySelectorAll('.faq-trigger').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      const open = !item.classList.contains('is-open');
+      item.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    });
   });
 
   appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
@@ -686,15 +1019,15 @@ function renderStays() {
   if (qs.get('guests')) saveStore({ guests: qs.get('guests') });
 
   const nights = calcNights(store.checkIn, store.checkOut);
-  document.title = 'Stays & Suites — Luna Park Pondicherry';
+  document.title = 'Stays & Rooms — Luna Park & Resort, Pondicherry';
 
   appRoot.innerHTML = `
     <section class="page-hero">
       <div class="container">
-        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Stays &amp; Suites</span></div>
-        <span class="eyebrow">24 Private Suites &amp; Villas</span>
-        <h1>Choose Your <em>Pondicherry</em> Sanctuary</h1>
-        <p class="page-hero-sub">Select your travel dates below to calculate live stay tariffs across our Garden Suites, Plunge Pool Villas, and Coastal Residences.</p>
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Stays &amp; Rooms</span></div>
+        <span class="eyebrow">11 Vintage-Charm Rooms · Near Auroville</span>
+        <h1>Choose Your <em>Peaceful</em> Room</h1>
+        <p class="page-hero-sub">Select your dates below to view live tariffs across our 11 neat, spacious rooms—each with complimentary bottled water, breakfast, and clean pool access.</p>
 
         <form class="booking-bar" id="staysFilterBar" style="margin-top:32px;" aria-label="Update stay dates">
           <div class="booking-field">
@@ -728,14 +1061,9 @@ function renderStays() {
             <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Live Tariff Preview</span>
             <h2 class="display-h2">${nights} Night${nights > 1 ? 's' : ''} · <em>${store.guests}</em></h2>
           </div>
-          <div class="tier-tabs" role="tablist" aria-label="Filter suite category">
-            <button type="button" class="tier-tab" role="tab" aria-selected="true" data-filter="all">All</button>
-            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="suites">Suites</button>
-            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="villas">Pool Villas</button>
-            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-filter="residences">Heritage Residences</button>
-          </div>
+          <span style="font-size:13.5px;color:var(--ink-muted);">All 11 rooms feature the same vintage-charm layout &amp; amenities</span>
         </div>
-        <div class="suites-grid" id="staysGrid" data-stagger="90" data-stagger-base="40">
+        <div class="suites-grid" id="staysGrid" style="grid-template-columns: minmax(0, 520px);" data-stagger="90" data-stagger-base="40">
           ${SUITES.map((s) => renderSuiteCard(s, nights, true)).join('')}
         </div>
       </div>
@@ -910,14 +1238,14 @@ function renderSuiteDetail(slug) {
 }
 
 function renderExperiences() {
-  document.title = 'Dining & Experiences — Luna Park Pondicherry';
+  document.title = 'Dining & Experiences — Luna Park & Resort, Pondicherry';
   appRoot.innerHTML = `
     <section class="page-hero">
       <div class="container">
-        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Experiences &amp; Dining</span></div>
-        <span class="eyebrow">Pondicherry Immersion</span>
-        <h1>From Dawn Promenade<br />to <em>Nocturne</em> Cocktails</h1>
-        <p class="page-hero-sub">Coastal Franco-Tamil gastronomy, moonlit rooftop pours, and restorative Ayurvedic rituals crafted around Pondicherry’s unhurried rhythm.</p>
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Dining &amp; Experiences</span></div>
+        <span class="eyebrow">1 Outdoor Dining · Clean Pool · Rental Bikes</span>
+        <h1>Dining &amp; <em>Experiences</em></h1>
+        <p class="page-hero-sub">Enjoy our 1 open-air outdoor dining space, clean swimming pool, and rental bikes for Auroville and Auro Beach. Remaining property areas are given up.</p>
       </div>
     </section>
 
@@ -943,7 +1271,7 @@ function renderExperiences() {
         </div>
         <div style="margin-top:48px;text-align:center;">
           <a href="/stays" data-link class="btn-pill btn-brass" style="padding:14px 30px;">
-            <span>Pair With a Sanctuary Stay</span>
+            <span>Book a Room With Dining &amp; Bikes</span>
             <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
           </a>
         </div>
@@ -1190,8 +1518,8 @@ function downloadIcs({ bookingId, suiteName, checkIn, checkOut }) {
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
     `SUMMARY:Luna Park Resort Pondicherry — ${suiteName} (${bookingId})`,
-    'LOCATION:14 Rue Romain Rolland, White Town, Puducherry 605001, India',
-    `DESCRIPTION:Reservation ${bookingId} confirmed. Check-in 2:00 PM / Check-out 11:00 AM. Concierge: +91 413 222 0190.`,
+    'LOCATION:Luna Park & Resort, Near Auroville, Pondicherry, India',
+    `DESCRIPTION:Reservation ${bookingId} confirmed. Support: 9790718207 / 7358281898 / 7338967338 | www.thelunapark.com.`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
@@ -1339,7 +1667,7 @@ async function renderBookingStatus() {
               isPaid
                 ? `<button type="button" id="printVoucherBtn" class="btn-pill btn-brass"><span>Download / Print Voucher</span></button>
                    <button type="button" id="addCalBtn" class="btn-pill btn-outline-light"><span>Add to Calendar (.ics)</span></button>
-                   <a href="https://wa.me/914132220190?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light"><span>Message Concierge on WhatsApp</span></a>
+                   <a href="https://wa.me/919790718207?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light"><span>Message Concierge on WhatsApp</span></a>
                    <a href="/" data-link class="btn-pill btn-outline-light"><span>Back to Home</span></a>`
                 : `<a href="/booking" data-link class="btn-pill btn-brass"><span>Retry Payment</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
                    <a href="/stays/${b.suite.slug}" data-link class="btn-pill btn-outline-light"><span>Review Suite</span></a>
@@ -1369,15 +1697,15 @@ async function renderBookingStatus() {
 }
 
 function renderDining() {
-  document.title = 'Dining & Nocturne Lounge — Luna Park Pondicherry';
+  document.title = 'Outdoor Dining — Luna Park & Resort, Pondicherry';
   const diningItems = EXPERIENCES.slice(0, 2);
   appRoot.innerHTML = `
     <section class="page-hero">
       <div class="container">
         <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Dining</span></div>
-        <span class="eyebrow">Coastal Franco-Tamil Gastronomy</span>
-        <h1>Le Jardin &amp; Spice<br />to <em>Nocturne</em> Lounge</h1>
-        <p class="page-hero-sub">Wood-fired Coromandel seafood, heirloom Tamil spices, and moonlit botanical aperitifs served across our courtyard pergola and sea-facing rooftop.</p>
+        <span class="eyebrow">1 Outdoor Dining Space</span>
+        <h1>Open-Air <em>Outdoor Dining</em><br />&amp; Poolside Calm</h1>
+        <p class="page-hero-sub">Luna Park &amp; Resort features 1 peaceful outdoor dining space where complimentary breakfast and evening meals are served. Remaining/other property areas are given up.</p>
       </div>
     </section>
 
@@ -1432,15 +1760,13 @@ function renderDining() {
 function renderGallery() {
   document.title = 'Gallery — Luna Park Pondicherry';
   const frames = [
-    { src: '/assets/hero-courtyard.jpg', label: 'Twilight Courtyard', cat: 'architecture', cap: 'The Reflecting Courtyard at Twilight — Bay of Bengal Horizon' },
-    { src: '/assets/sanctuary-arch.jpg', label: 'Heritage Arches', cat: 'architecture', cap: 'Morning Light Through French-Tamil Colonnades' },
-    { src: '/assets/suite-garden.jpg', label: 'Garden Courtyard Suite', cat: 'suites', cap: 'Garden Courtyard Suite — Teak Canopy & Louvered Shutters' },
-    { src: '/assets/villa-plunge.jpg', label: 'Luna Plunge Pool Villa', cat: 'suites', cap: 'Luna Plunge Pool Villa — Private Nocturnal Swim' },
-    { src: '/assets/residence-seabreeze.jpg', label: 'Sea-Breeze Residence', cat: 'suites', cap: 'Sea-Breeze Residence — Panoramic Coastal Terrace' },
-    { src: '/assets/dining-jardin.jpg', label: 'Le Jardin & Spice', cat: 'rituals', cap: 'Candlelit Franco-Tamil Courtyard Dining' },
-    { src: '/assets/lounge-nocturne.jpg', label: 'Nocturne Rooftop', cat: 'rituals', cap: 'Nocturne Rooftop Moonlit Lounge Overlooking the Sea' },
-    { src: '/assets/spa-ayurveda.jpg', label: 'Ayurveda Pavilion', cat: 'rituals', cap: 'Sea-Salt & Jasmine Spa Rituals' },
-    { src: '/assets/cycling-whitetown.jpg', label: 'White Town Dawn', cat: 'architecture', cap: 'Guided White Town Cycling at Sunrise' },
+    { src: '/assets/real-hero.jpg', label: 'Twilight Courtyard', cat: 'architecture', cap: 'Luna Park & Resort — Twilight Courtyard & Pool' },
+    { src: '/assets/real-colonnade.jpg', label: 'Colonnade Walkway', cat: 'architecture', cap: 'Colonnade Walkway Beside the Swimming Pool' },
+    { src: '/assets/real-pool.jpg', label: 'Swimming Pool', cat: 'architecture', cap: 'Clean, Crystal-Clear Swimming Pool' },
+    { src: '/assets/real-room-1.jpg', label: 'Vintage Room', cat: 'suites', cap: 'Luna Park Vintage Room — Neat & Spacious' },
+    { src: '/assets/real-room-2.jpg', label: 'Teak Louvered Door', cat: 'suites', cap: 'Carved Teak Door & Crisp Bedding' },
+    { src: '/assets/real-dining-1.jpg', label: 'Outdoor Dining', cat: 'rituals', cap: '1 Open-Air Outdoor Dining Space' },
+    { src: '/assets/real-dining-2.jpg', label: 'Poolside Dining', cat: 'rituals', cap: 'Live-Edge Wooden Table Beside the Pool' },
   ];
 
   appRoot.innerHTML = `
@@ -1509,14 +1835,14 @@ function renderGallery() {
 }
 
 function renderLocation() {
-  document.title = 'Location & Arrival — Luna Park Pondicherry';
+  document.title = 'Location & Contact — Luna Park & Resort, Pondicherry';
   appRoot.innerHTML = `
     <section class="page-hero">
       <div class="container">
         <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Location</span></div>
-        <span class="eyebrow">11.9341° N · 79.8306° E</span>
-        <h1>White Town &amp; the <em>Bay of Bengal</em></h1>
-        <p class="page-hero-sub">14 Rue Romain Rolland, White Town, Puducherry 605001 — five minutes on foot from Promenade Beach and twenty minutes from Auroville.</p>
+        <span class="eyebrow">Near Auroville · Pondicherry</span>
+        <h1>Minutes from <em>Auro Beach</em><br />&amp; Auroville</h1>
+        <p class="page-hero-sub">Located near Auroville, Pondicherry — just minutes from Auro Beach. Call 9790718207, 7358281898, or 7338967338 · www.thelunapark.com.</p>
       </div>
     </section>
 
@@ -1553,20 +1879,21 @@ function renderLocation() {
           </div>
 
           <aside class="summary-card">
-            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Getting Here</span>
-            <h2 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 16px;">Pondicherry Distances</h2>
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Getting Here &amp; Contact</span>
+            <h2 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 16px;">Auroville &amp; Auro Beach</h2>
             <div class="tariff-lines">
-              <div class="tariff-row"><span>Promenade Beach</span><strong>5 Mins Walk</strong></div>
-              <div class="tariff-row"><span>Pondicherry Airport (PNY)</span><strong>15 Mins Drive</strong></div>
-              <div class="tariff-row"><span>Auroville Matrimandir</span><strong>20 Mins Drive</strong></div>
-              <div class="tariff-row"><span>Chennai Intl. Airport (MAA)</span><strong>2.5 Hrs via ECR</strong></div>
+              <div class="tariff-row"><span>Auro Beach</span><strong>Minutes Away</strong></div>
+              <div class="tariff-row"><span>Auroville</span><strong>Nearby</strong></div>
+              <div class="tariff-row"><span>Rental Bikes</span><strong>On-Site / Nearby</strong></div>
+              <div class="tariff-row"><span>Website</span><strong>www.thelunapark.com</strong></div>
             </div>
             <p style="font-size:13.5px;color:var(--ink-muted);line-height:1.6;margin:18px 0 22px;">
-              Private chauffeur-driven transfers from Chennai (MAA) or Pondicherry Station can be added during online suite checkout.
+              Direct Reservations &amp; Support:<br />
+              <strong><a href="tel:+919790718207">9790718207</a></strong> · <strong><a href="tel:+917358281898">7358281898</a></strong> · <strong><a href="tel:+917338967338">7338967338</a></strong>
             </p>
             <div style="display:flex;flex-direction:column;gap:10px;">
-              <a href="/stays" data-link class="btn-pill btn-brass" style="width:100%;padding-block:14px;"><span>Reserve Your Stay</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
-              <a href="https://wa.me/914132220190?text=Hello%20Luna%20Park%20Concierge%2C%20I%20would%20like%20directions%20or%20airport%20transfer%20details." target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="width:100%;padding-block:13px;"><span>WhatsApp Concierge</span></a>
+              <a href="/stays" data-link class="btn-pill btn-brass" style="width:100%;padding-block:14px;"><span>Book From 11 Rooms</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
+              <a href="https://wa.me/919790718207?text=Hello%20Luna%20Park%20%26%20Resort%2C%20I%20would%20like%20directions%20or%20room%20availability." target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="width:100%;padding-block:13px;"><span>WhatsApp (9790718207)</span></a>
             </div>
           </aside>
         </div>
