@@ -271,7 +271,10 @@ function updateActiveNav(pathname) {
     const href = a.getAttribute('href') || '';
     const active =
       (href === '/stays' && pathname.startsWith('/stays')) ||
-      (href === '/experiences' && pathname.startsWith('/experiences'));
+      (href === '/experiences' && pathname === '/experiences') ||
+      (href === '/dining' && pathname === '/dining') ||
+      (href === '/gallery' && pathname === '/gallery') ||
+      (href === '/location' && pathname === '/location');
     a.classList.toggle('is-active', active);
   });
 }
@@ -1122,6 +1125,213 @@ async function renderBookingStatus() {
   `;
 }
 
+function renderDining() {
+  document.title = 'Dining & Nocturne Lounge — Luna Park Pondicherry';
+  const diningItems = EXPERIENCES.slice(0, 2);
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Dining</span></div>
+        <span class="eyebrow">Coastal Franco-Tamil Gastronomy</span>
+        <h1>Le Jardin &amp; Spice<br />to <em>Nocturne</em> Lounge</h1>
+        <p class="page-hero-sub">Wood-fired Coromandel seafood, heirloom Tamil spices, and moonlit botanical aperitifs served across our courtyard pergola and sea-facing rooftop.</p>
+      </div>
+    </section>
+
+    <section class="experiences-section section-pad">
+      <div class="container">
+        <div class="exp-grid" data-stagger="110" data-stagger-base="40">
+          ${diningItems
+            .map(
+              (ex) => `
+            <article class="exp-card" data-reveal="scale">
+              <div class="exp-media">
+                <img src="${ex.image}" alt="${ex.alt}" loading="lazy" />
+                <span class="exp-index">${ex.index}</span>
+              </div>
+              <div class="exp-body">
+                <span class="exp-kicker">${ex.kicker}</span>
+                <h2 class="exp-title">${ex.title}</h2>
+                <p class="exp-desc">${ex.desc}</p>
+                <p class="exp-desc" style="opacity:0.65;font-size:13.5px;">${ex.details}</p>
+              </div>
+            </article>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div class="sanctuary-grid" style="margin-top:56px;padding-top:44px;border-top:1px solid var(--hairline-dark);align-items:start;">
+          <div>
+            <span class="eyebrow">Tasting Highlights</span>
+            <h2 class="display-h2" style="font-size:clamp(1.9rem,3vw,2.6rem);margin-top:12px;">Seasonal <em>Coromandel</em> Plates</h2>
+            <p class="experiences-intro" style="margin-top:14px;">
+              Guests may include the four-course Moonlit Rooftop Dinner at Nocturne (₹6,500 for two) directly while reserving any suite.
+            </p>
+          </div>
+          <div class="tariff-lines" style="border-color:var(--hairline-dark);color:rgba(247,243,235,0.8);">
+            <div class="tariff-row"><span>Charred Red Snapper · Saffron &amp; Curry Leaf Butter</span><strong style="color:var(--brass);">Courtyard</strong></div>
+            <div class="tariff-row"><span>Pondicherry Bouillabaisse · Toasted Brioche</span><strong style="color:var(--brass);">Dinner</strong></div>
+            <div class="tariff-row"><span>Vetiver &amp; Kokum Negroni · Smoked Salt</span><strong style="color:var(--brass);">Nocturne</strong></div>
+            <div class="tariff-row"><span>Filter Coffee Crème Brûlée · Cardamom</span><strong style="color:var(--brass);">Dessert</strong></div>
+          </div>
+        </div>
+
+        <div style="margin-top:44px;display:flex;flex-wrap:wrap;gap:14px;">
+          <a href="/stays" data-link class="btn-pill btn-brass"><span>Book a Stay With Dining</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
+          <a href="/experiences" data-link class="btn-pill btn-outline-dark"><span>View Spa &amp; Cycling</span></a>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderGallery() {
+  document.title = 'Gallery — Luna Park Pondicherry';
+  const frames = [
+    { src: '/assets/hero-courtyard.jpg', label: 'Twilight Courtyard', cat: 'architecture', cap: 'The Reflecting Courtyard at Twilight — Bay of Bengal Horizon' },
+    { src: '/assets/sanctuary-arch.jpg', label: 'Heritage Arches', cat: 'architecture', cap: 'Morning Light Through French-Tamil Colonnades' },
+    { src: '/assets/suite-garden.jpg', label: 'Garden Courtyard Suite', cat: 'suites', cap: 'Garden Courtyard Suite — Teak Canopy & Louvered Shutters' },
+    { src: '/assets/villa-plunge.jpg', label: 'Luna Plunge Pool Villa', cat: 'suites', cap: 'Luna Plunge Pool Villa — Private Nocturnal Swim' },
+    { src: '/assets/residence-seabreeze.jpg', label: 'Sea-Breeze Residence', cat: 'suites', cap: 'Sea-Breeze Residence — Panoramic Coastal Terrace' },
+    { src: '/assets/dining-jardin.jpg', label: 'Le Jardin & Spice', cat: 'rituals', cap: 'Candlelit Franco-Tamil Courtyard Dining' },
+    { src: '/assets/lounge-nocturne.jpg', label: 'Nocturne Rooftop', cat: 'rituals', cap: 'Nocturne Rooftop Moonlit Lounge Overlooking the Sea' },
+    { src: '/assets/spa-ayurveda.jpg', label: 'Ayurveda Pavilion', cat: 'rituals', cap: 'Sea-Salt & Jasmine Spa Rituals' },
+    { src: '/assets/cycling-whitetown.jpg', label: 'White Town Dawn', cat: 'architecture', cap: 'Guided White Town Cycling at Sunrise' },
+  ];
+
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Gallery</span></div>
+        <span class="eyebrow">Visual Journal</span>
+        <h1>Atmosphere in <em>Nine Frames</em></h1>
+        <p class="page-hero-sub">Explore sunlit limestone colonnades, moonlit plunge pools, and coastal Pondicherry moments. Click any frame to inspect.</p>
+      </div>
+    </section>
+
+    <section class="experiences-section section-pad">
+      <div class="container">
+        <div class="section-header-row" data-reveal>
+          <div>
+            <span class="eyebrow">Curated Photography</span>
+            <h2 class="display-h2" style="font-size:clamp(1.9rem,3vw,2.6rem);margin-top:10px;">White Town &amp; <em>Sanctuary</em></h2>
+          </div>
+          <div class="tier-tabs" role="tablist" aria-label="Filter gallery" style="background:rgba(247,243,235,0.08);border-color:var(--hairline-dark);">
+            <button type="button" class="tier-tab" role="tab" aria-selected="true" data-gfilter="all" style="color:var(--ivory);">All</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="architecture" style="color:rgba(247,243,235,0.72);">Architecture</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="suites" style="color:rgba(247,243,235,0.72);">Suites</button>
+            <button type="button" class="tier-tab" role="tab" aria-selected="false" data-gfilter="rituals" style="color:rgba(247,243,235,0.72);">Dining &amp; Spa</button>
+          </div>
+        </div>
+
+        <div class="gallery-page-grid" data-stagger="70" data-stagger-base="30">
+          ${frames
+            .map(
+              (f) => `
+            <button type="button" class="gallery-tile" data-reveal="scale" data-gcat="${f.cat}" data-lightbox-src="${f.src}" data-lightbox-cap="${f.cap}">
+              <img src="${f.src}" alt="${f.cap}" loading="lazy" />
+              <span class="gallery-tile-label">${f.label}</span>
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    </section>
+  `;
+
+  appRoot.querySelectorAll('[data-gfilter]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      appRoot.querySelectorAll('[data-gfilter]').forEach((t) => {
+        t.setAttribute('aria-selected', 'false');
+        t.style.background = 'transparent';
+        t.style.color = 'rgba(247,243,235,0.72)';
+      });
+      tab.setAttribute('aria-selected', 'true');
+      tab.style.background = 'var(--brass)';
+      tab.style.color = 'var(--indigo)';
+      const f = tab.dataset.gfilter;
+      appRoot.querySelectorAll('[data-gcat]').forEach((tile) => {
+        const show = f === 'all' || tile.dataset.gcat === f;
+        tile.style.display = show ? '' : 'none';
+        if (show) tile.classList.add('is-in');
+      });
+    });
+  });
+
+  appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
+    tile.addEventListener('click', () => openLightbox(tile.dataset.lightboxSrc, tile.dataset.lightboxCap));
+  });
+}
+
+function renderLocation() {
+  document.title = 'Location & Arrival — Luna Park Pondicherry';
+  appRoot.innerHTML = `
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Location</span></div>
+        <span class="eyebrow">11.9341° N · 79.8306° E</span>
+        <h1>White Town &amp; the <em>Bay of Bengal</em></h1>
+        <p class="page-hero-sub">14 Rue Romain Rolland, White Town, Puducherry 605001 — five minutes on foot from Promenade Beach and twenty minutes from Auroville.</p>
+      </div>
+    </section>
+
+    <section class="section-sand section-pad">
+      <div class="container">
+        <div class="detail-grid" style="align-items:start;">
+          <div class="map-frame" style="border-color:var(--hairline-light);" aria-label="Stylized map of Luna Park Resort in Pondicherry White Town">
+            <svg class="map-svg" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map showing White Town, Promenade Beach, and Bay of Bengal">
+              <rect width="480" height="360" fill="#141c2e"/>
+              <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360H480V0H330Z" fill="#0b1120"/>
+              <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360" stroke="#c9a66b" stroke-opacity="0.35" stroke-width="1.5"/>
+              <g stroke="#f7f3eb" stroke-opacity="0.09" stroke-width="1">
+                <line x1="40" y1="70" x2="310" y2="70"/>
+                <line x1="40" y1="130" x2="310" y2="130"/>
+                <line x1="40" y1="190" x2="305" y2="190"/>
+                <line x1="40" y1="250" x2="300" y2="250"/>
+                <line x1="95" y1="20" x2="95" y2="330"/>
+                <line x1="165" y1="20" x2="165" y2="330"/>
+                <line x1="235" y1="20" x2="235" y2="330"/>
+                <line x1="295" y1="20" x2="285" y2="330" stroke="#c9a66b" stroke-opacity="0.28"/>
+              </g>
+              <text x="362" y="165" fill="#f7f3eb" fill-opacity="0.4" font-family="Plus Jakarta Sans, sans-serif" font-size="11" letter-spacing="3">BAY OF</text>
+              <text x="362" y="182" fill="#f7f3eb" fill-opacity="0.4" font-family="Plus Jakarta Sans, sans-serif" font-size="11" letter-spacing="3">BENGAL</text>
+              <text x="64" y="54" fill="#f7f3eb" fill-opacity="0.38" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">WHITE TOWN</text>
+              <text x="206" y="308" fill="#c9a66b" fill-opacity="0.65" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.5">PROMENADE</text>
+              <circle cx="235" cy="190" r="24" fill="#c9a66b" fill-opacity="0.16"/>
+              <circle cx="235" cy="190" r="9" fill="#c9a66b"/>
+              <circle cx="235" cy="190" r="3.5" fill="#0b1120"/>
+            </svg>
+            <div class="map-badge" style="color:var(--ivory);">
+              <strong>14 Rue Romain Rolland</strong>
+              <span>White Town Heritage Precinct</span>
+            </div>
+          </div>
+
+          <aside class="summary-card">
+            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Getting Here</span>
+            <h2 style="font-family:var(--font-display);font-size:1.85rem;font-weight:500;margin:8px 0 16px;">Pondicherry Distances</h2>
+            <div class="tariff-lines">
+              <div class="tariff-row"><span>Promenade Beach</span><strong>5 Mins Walk</strong></div>
+              <div class="tariff-row"><span>Pondicherry Airport (PNY)</span><strong>15 Mins Drive</strong></div>
+              <div class="tariff-row"><span>Auroville Matrimandir</span><strong>20 Mins Drive</strong></div>
+              <div class="tariff-row"><span>Chennai Intl. Airport (MAA)</span><strong>2.5 Hrs via ECR</strong></div>
+            </div>
+            <p style="font-size:13.5px;color:var(--ink-muted);line-height:1.6;margin:18px 0 22px;">
+              Private chauffeur-driven transfers from Chennai (MAA) or Pondicherry Station can be added during online suite checkout.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <a href="/stays" data-link class="btn-pill btn-brass" style="width:100%;padding-block:14px;"><span>Reserve Your Stay</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
+              <a href="https://wa.me/914132220190?text=Hello%20Luna%20Park%20Concierge%2C%20I%20would%20like%20directions%20or%20airport%20transfer%20details." target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="width:100%;padding-block:13px;"><span>WhatsApp Concierge</span></a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   updateActiveNav(path);
@@ -1134,6 +1344,12 @@ function renderRoute() {
     renderSuiteDetail(path.replace('/stays/', ''));
   } else if (path === '/experiences') {
     renderExperiences();
+  } else if (path === '/dining') {
+    renderDining();
+  } else if (path === '/gallery') {
+    renderGallery();
+  } else if (path === '/location') {
+    renderLocation();
   } else if (path === '/booking') {
     renderBooking();
   } else if (path === '/booking/status') {

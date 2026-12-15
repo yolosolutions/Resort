@@ -1286,6 +1286,24 @@ section[id], footer[id], div[id] {
   gap: 16px;
 }
 
+.gallery-page-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 1080px) {
+  .gallery-page-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .gallery-page-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .gallery-tile {
   position: relative;
   border-radius: 18px;
