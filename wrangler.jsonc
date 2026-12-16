@@ -6,7 +6,15 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
+  // Optional Cloudflare D1 & KV bindings for persistent Admin & Booking storage:
+  // "d1_databases": [
+  //   { "binding": "DB", "database_name": "luna_park_db", "database_id": "YOUR_D1_DATABASE_ID" }
+  // ],
+  // "kv_namespaces": [
+  //   { "binding": "RESORT_KV", "id": "YOUR_KV_NAMESPACE_ID" }
+  // ],
   "previews": {}
 }

@@ -2163,6 +2163,7 @@ function renderLocation() {
 
 function renderRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  document.body.classList.toggle('is-admin-route', path === '/admin');
   updateActiveNav(path);
 
   if (path === '/') {
@@ -2183,11 +2184,496 @@ function renderRoute() {
     renderBooking();
   } else if (path === '/booking/status') {
     renderBookingStatus();
+  } else if (path === '/admin') {
+    renderAdmin();
   } else {
     renderHome();
   }
 
   initMotionForView();
+}
+
+async function renderAdmin() {
+  document.title = 'Operations Console — Luna Park & Resort';
+  appRoot.innerHTML = `
+    <div class="admin-login-wrap" id="adminRoot">
+      <div class="summary-card" style="position:static;max-width:420px;width:100%;text-align:center;">
+        <p style="margin:0;color:var(--ink-muted);">Checking staff session…</p>
+      </div>
+    </div>
+  `;
+
+  const adminRoot = document.getElementById('adminRoot');
+  let authed = false;
+  let isStaticFallback = false;
+  try {
+    const sRes = await fetch('/api/admin/session');
+    const ct = sRes.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      authed = sRes.ok;
+    } else {
+      isStaticFallback = true;
+      authed = sessionStorage.getItem('luna_demo_admin') === '1';
+    }
+  } catch {
+    isStaticFallback = true;
+    authed = sessionStorage.getItem('luna_demo_admin') === '1';
+  }
+
+  if (!authed) {
+    adminRoot.innerHTML = `
+      <form id="adminLoginForm" class="summary-card" style="position:static;max-width:420px;width:100%;">
+        <span class="eyebrow" style="color:var(--terracotta);opacity:1;">Luna Park · Operations Console</span>
+        <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:500;margin:8px 0 8px;">Front Desk Sign-In</h1>
+        <p style="font-size:13px;color:var(--ink-muted);margin:0 0 18px;">Internal staff access for the 11-room Auroville &amp; Auro Beach property.</p>
+        <div class="light-field" style="margin-bottom:16px;">
+          <label for="adminPassword">Staff Password</label>
+          <input type="password" id="adminPassword" placeholder="Enter staff password" required />
+        </div>
+        <div id="adminLoginErr" style="color:var(--terracotta);font-size:13px;margin-bottom:12px;"></div>
+        <button type="submit" class="btn-pill btn-brass" style="width:100%;"><span>Sign In to Console</span></button>
+        <div style="margin-top:14px;text-align:center;">
+          <a href="/" data-link style="font-size:12px;color:var(--ink-muted);text-decoration:underline;">← Return to Guest Website</a>
+        </div>
+      </form>
+    `;
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = document.getElementById('adminPassword').value;
+      if (isStaticFallback) {
+        if (pw !== 'lunapark2026') {
+          document.getElementById('adminLoginErr').textContent = 'Invalid staff password.';
+          return;
+        }
+        sessionStorage.setItem('luna_demo_admin', '1');
+        renderAdmin();
+        return;
+      }
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw }),
+      });
+      if (!res.ok) {
+        document.getElementById('adminLoginErr').textContent = 'Invalid staff password.';
+        return;
+      }
+      renderAdmin();
+    });
+    return;
+  }
+
+  let data;
+  if (isStaticFallback) {
+    data = {
+      kpis: { availableToday: 11, totalRooms: 11, activeCheckIns: 1, confirmedBookings: 3, revenue: 23796 },
+      rooms: Array.from({ length: 11 }, (_, i) => ({ room_number: 101 + i, status: 'available', rate: 3800 })),
+      bookings: [
+        { booking_id: 'LP-PDY-8492', guest_name: 'Deeshitha SJ', guest_phone: '9790718207', check_in: '2026-12-16', check_out: '2026-12-18', assigned_rooms: '101', rental_bike: 1, total_amount: 9164, payment_status: 'PAID', booking_status: 'Checked-In', notes: 'Family stay' },
+        { booking_id: 'LP-PDY-7315', guest_name: 'Hema Priya', guest_phone: '7358281898', check_in: '2026-12-17', check_out: '2026-12-19', assigned_rooms: '102', rental_bike: 0, total_amount: 8968, payment_status: 'PAID', booking_status: 'Confirmed', notes: 'Poolside preference' },
+        { booking_id: 'LP-PDY-6104', guest_name: 'Arjun & Meera', guest_phone: '7338967338', check_in: '2026-12-18', check_out: '2026-12-20', assigned_rooms: '103', rental_bike: 1, total_amount: 10148, payment_status: 'WALK_IN', booking_status: 'Walk-In Block', notes: 'Phone block' },
+      ],
+      settings: { bikeRate: 500, noticeBanner: 'Boutique Sanctuary: Only 11 Rooms Available Near Auroville & Auro Beach', promos: [{ code: 'WEEKEND10', discountPct: 10, active: true }, { code: 'FAMILYSTAY', discountPct: 15, active: true }] },
+    };
+  } else {
+    const ovRes = await fetch('/api/admin/overview');
+    if (!ovRes.ok) {
+      adminRoot.innerHTML = '<p>Could not load admin overview.</p>';
+      return;
+    }
+    data = await ovRes.json();
+  }
+
+  let activeTab = 'calendar';
+  let searchQ = '';
+  let statusFilter = 'All';
+  let sidebarOpen = false;
+  let calStart = new Date();
+  calStart.setHours(0, 0, 0, 0);
+  let selectedBooking = null;
+  let blockDraft = null;
+
+  const isoDate = (d) => d.toISOString().slice(0, 10);
+  const addDays = (d, n) => {
+    const copy = new Date(d);
+    copy.setDate(copy.getDate() + n);
+    return copy;
+  };
+  const todayIso = isoDate(new Date());
+
+  const renderShell = () => {
+    const days = Array.from({ length: 14 }, (_, i) => addDays(calStart, i));
+    const filteredBookings = data.bookings.filter((b) => {
+      const matchStatus = statusFilter === 'All' || b.booking_status === statusFilter || b.payment_status === statusFilter;
+      const q = searchQ.toLowerCase();
+      const matchQ =
+        !q ||
+        (b.booking_id || '').toLowerCase().includes(q) ||
+        (b.guest_name || '').toLowerCase().includes(q) ||
+        (b.guest_phone || '').toLowerCase().includes(q);
+      return matchStatus && matchQ;
+    });
+
+    const upcomingCount = data.bookings.filter((b) => b.check_in >= todayIso && b.booking_status !== 'Cancelled').length;
+
+    appRoot.innerHTML = `
+      <div class="admin-shell">
+        <header class="admin-topbar">
+          <div class="admin-topbar-left">
+            <button type="button" id="admMobNavBtn" class="btn-pill btn-outline-dark admin-mobile-nav-btn" style="padding:6px 12px;font-size:12px;">☰ Menu</button>
+            <span class="admin-badge">LUNA PARK · OPERATIONS CONSOLE</span>
+            <span class="admin-status-pill">11 Rooms Active · Auroville, Pondicherry</span>
+          </div>
+          <div class="admin-topbar-right">
+            <button type="button" id="admThemeBtn" class="btn-pill btn-outline-dark" style="padding:7px 12px;font-size:12px;">${currentTheme === 'dark' ? '☀ Light' : '☾ Dark'}</button>
+            <a href="/" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-dark" style="padding:7px 14px;font-size:12px;">View Live Site ↗</a>
+            <button type="button" id="adminLogoutBtn" class="btn-pill btn-brass" style="padding:7px 14px;font-size:12px;">Sign Out</button>
+          </div>
+        </header>
+
+        <div class="admin-body">
+          <aside class="admin-sidebar ${sidebarOpen ? 'is-open' : ''}">
+            <button type="button" class="admin-nav-btn ${activeTab === 'calendar' ? 'is-active' : ''}" data-atab="calendar"><span>Booking Calendar</span><span>14D</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'bookings' ? 'is-active' : ''}" data-atab="bookings"><span>Booked Clients</span><span>${data.bookings.length}</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'rooms' ? 'is-active' : ''}" data-atab="rooms"><span>11 Rooms &amp; Tariffs</span><span>101–111</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'controls' ? 'is-active' : ''}" data-atab="controls"><span>Direct-Booking Controls</span><span>⚙</span></button>
+          </aside>
+
+          <main class="admin-main">
+            <div class="admin-kpi-grid">
+              <div class="admin-kpi-card"><strong>${data.kpis.availableToday} / ${data.kpis.totalRooms}</strong><span>Available Rooms Today</span></div>
+              <div class="admin-kpi-card"><strong>${data.kpis.activeCheckIns}</strong><span>Active Check-Ins</span></div>
+              <div class="admin-kpi-card"><strong>${upcomingCount}</strong><span>Upcoming Arrivals</span></div>
+              <div class="admin-kpi-card"><strong>${formatINR(data.kpis.revenue)}</strong><span>Direct Revenue (INR)</span></div>
+            </div>
+
+            ${
+              activeTab === 'calendar'
+                ? `
+              <div class="summary-card" style="position:static;">
+                <div class="pms-toolbar">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="calPrev" class="btn-pill btn-outline-light" style="padding:7px 14px;font-size:12px;">&lt; Prev</button>
+                    <button type="button" id="calToday" class="btn-pill btn-brass" style="padding:7px 14px;font-size:12px;">Today</button>
+                    <button type="button" id="calNext" class="btn-pill btn-outline-light" style="padding:7px 14px;font-size:12px;">Next &gt;</button>
+                    <input type="date" id="calJump" value="${isoDate(calStart)}" style="padding:7px 10px;border-radius:999px;border:1px solid var(--hairline-light);font-size:12px;" />
+                  </div>
+                  <div class="pms-legend">
+                    <span><i class="pms-dot" style="background:#14533b;"></i>Cashfree Paid</span>
+                    <span><i class="pms-dot" style="background:#b08946;"></i>Checked-In</span>
+                    <span><i class="pms-dot" style="background:#b55b41;"></i>Walk-In / Block</span>
+                  </div>
+                </div>
+                <div class="pms-calendar-wrap">
+                  <table class="pms-table">
+                    <thead>
+                      <tr>
+                        <th class="pms-room-col">Rooms 101–111</th>
+                        ${days
+                          .map((d) => {
+                            const ds = isoDate(d);
+                            const wk = d.getDay() === 0 || d.getDay() === 6;
+                            const lbl = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                            return `<th class="${ds === todayIso ? 'is-today' : wk ? 'is-weekend' : ''}">${lbl}</th>`;
+                          })
+                          .join('')}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${data.rooms
+                        .map((room) => {
+                          const rNum = String(room.room_number);
+                          const dotCol = room.status === 'available' ? '#14533b' : room.status === 'blocked' ? '#b55b41' : '#6b7280';
+                          const cells = days
+                            .map((d) => {
+                              const ds = isoDate(d);
+                              const match = data.bookings.find(
+                                (b) =>
+                                  b.booking_status !== 'Cancelled' &&
+                                  String(b.assigned_rooms).split(',').map((s) => s.trim()).includes(rNum) &&
+                                  b.check_in <= ds &&
+                                  b.check_out > ds
+                              );
+                              if (match) {
+                                const cls =
+                                  match.booking_status === 'Checked-In'
+                                    ? 'pms-bar--checkedin'
+                                    : match.payment_status === 'WALK_IN' || match.booking_status === 'Walk-In Block'
+                                    ? 'pms-bar--walkin'
+                                    : 'pms-bar--paid';
+                                return `<td><button type="button" class="pms-bar ${cls}" data-open-booking="${match.booking_id}" title="${match.guest_name} (${match.booking_id})">${match.guest_name}</button></td>`;
+                              }
+                              return `<td><button type="button" class="pms-cell-empty" data-new-block="${rNum}" data-block-date="${ds}" title="Block Room ${rNum} on ${ds}">+</button></td>`;
+                            })
+                            .join('');
+                          return `<tr><td class="pms-room-col"><span class="pms-dot" style="background:${dotCol};"></span>Room ${rNum} <span style="font-weight:400;color:var(--ink-muted);font-size:11px;">(${formatINR(room.rate)})</span></td>${cells}</tr>`;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>`
+                : activeTab === 'bookings'
+                ? `
+              <div class="summary-card" style="position:static;">
+                <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px;">
+                  <div style="display:flex;flex-wrap:wrap;gap:10px;flex:1;">
+                    <input type="search" id="admSearch" value="${searchQ}" placeholder="Search Booking ID, Guest, or Phone…" style="padding:10px 14px;border-radius:10px;border:1px solid var(--hairline-light);min-width:220px;flex:1;" />
+                    <select id="admFilter" style="padding:10px 14px;border-radius:10px;border:1px solid var(--hairline-light);">
+                      ${['All', 'Confirmed', 'Checked-In', 'Walk-In Block', 'Cancelled'].map((s) => `<option value="${s}" ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
+                  <button type="button" id="admExportCsv" class="btn-pill btn-brass">Export CSV</button>
+                </div>
+                <div style="display:grid;gap:12px;">
+                  ${filteredBookings
+                    .map(
+                      (b) => `
+                    <div style="padding:16px;border:1px solid var(--hairline-light);border-radius:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">
+                      <div>
+                        <div style="font-weight:600;font-size:15px;">${b.booking_id} · ${b.guest_name}</div>
+                        <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;">${b.check_in} → ${b.check_out} · Room(s): ${b.assigned_rooms} · ${b.rental_bike ? 'Rental Bike' : 'No Bike'} · ${formatINR(b.total_amount)} (${b.payment_status})</div>
+                      </div>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <a href="tel:${b.guest_phone}" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;">Call</a>
+                        <a href="https://wa.me/91${String(b.guest_phone).replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${b.guest_name}, regarding your Luna Park booking ${b.booking_id}.`)}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;">WhatsApp</a>
+                        <button type="button" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;" data-open-booking="${b.booking_id}">Manage</button>
+                      </div>
+                    </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>`
+                : activeTab === 'rooms'
+                ? `
+              <div class="summary-card" style="position:static;">
+                <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0 0 16px;">11-Room Inventory (Rooms 101–111)</h2>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+                  ${data.rooms
+                    .map(
+                      (r) => `
+                    <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:14px;">
+                      <div style="font-weight:600;margin-bottom:8px;">Room ${r.room_number}</div>
+                      <select data-rstatus="${r.room_number}" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--hairline-light);margin-bottom:8px;">
+                        <option value="available" ${r.status === 'available' ? 'selected' : ''}>Available</option>
+                        <option value="blocked" ${r.status === 'blocked' ? 'selected' : ''}>Blocked / Maintenance</option>
+                        <option value="sold_out" ${r.status === 'sold_out' ? 'selected' : ''}>Sold Out</option>
+                      </select>
+                      <div style="display:flex;gap:6px;">
+                        <input type="number" data-rrate="${r.room_number}" value="${r.rate}" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--hairline-light);" />
+                        <button type="button" data-rsave="${r.room_number}" class="btn-pill btn-brass" style="padding:8px 12px;font-size:12px;">Save</button>
+                      </div>
+                    </div>`
+                    )
+                    .join('')}
+                </div>
+              </div>`
+                : `
+              <div class="summary-card" style="position:static;">
+                <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0 0 14px;">Direct-Booking &amp; Promo Controls</h2>
+                <div class="light-field" style="margin-bottom:14px;">
+                  <label>Rental Bike Daily Rate (INR)</label>
+                  <input type="number" id="admBikeRate" value="${data.settings.bikeRate}" />
+                </div>
+                <div class="light-field" style="margin-bottom:14px;">
+                  <label>Active Promo Codes</label>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                    ${data.settings.promos
+                      .map(
+                        (p, idx) => `
+                      <span class="page-hero-chip" style="color:var(--ink);border-color:var(--hairline-light);background:var(--sandstone);">
+                        ${p.code} (${p.discountPct}%)
+                        <button type="button" data-del-promo="${idx}" style="border:none;background:transparent;cursor:pointer;color:var(--terracotta);font-weight:700;">×</button>
+                      </span>`
+                      )
+                      .join('')}
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="newPromoCode" placeholder="Code (e.g. AURO15)" style="padding:8px 12px;border-radius:8px;border:1px solid var(--hairline-light);" />
+                    <input type="number" id="newPromoPct" placeholder="% Off" value="10" style="width:90px;padding:8px 12px;border-radius:8px;border:1px solid var(--hairline-light);" />
+                    <button type="button" id="addPromoBtn" class="btn-pill btn-outline-light" style="padding:8px 14px;font-size:12px;">Add Promo</button>
+                  </div>
+                </div>
+                <button type="button" id="admSaveSettings" class="btn-pill btn-brass">Save Settings</button>
+              </div>`
+            }
+          </main>
+        </div>
+
+        <footer class="admin-footer">Luna Park &amp; Resort · Internal Front-Desk Console · v1.0</footer>
+      </div>
+
+      ${
+        selectedBooking
+          ? `
+        <div class="admin-drawer-backdrop" id="admDrawerBg">
+          <div class="admin-drawer-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <h3 style="font-family:var(--font-display);font-size:1.6rem;margin:0;">${selectedBooking.booking_id}</h3>
+              <button type="button" id="closeDrawerBtn" class="btn-pill btn-outline-light" style="padding:6px 12px;">✕</button>
+            </div>
+            <p style="margin:0 0 12px;font-size:14px;"><strong>${selectedBooking.guest_name}</strong> · ${selectedBooking.guest_phone}</p>
+            <p style="margin:0 0 16px;font-size:13px;color:var(--ink-muted);">${selectedBooking.check_in} → ${selectedBooking.check_out} · ${formatINR(selectedBooking.total_amount)}</p>
+            <div class="light-field" style="margin-bottom:12px;">
+              <label>Booking Status</label>
+              <select id="drwStatus">
+                ${['Confirmed', 'Checked-In', 'Checked-Out', 'Walk-In Block', 'Cancelled'].map((s) => `<option value="${s}" ${selectedBooking.booking_status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div class="light-field" style="margin-bottom:12px;">
+              <label>Assigned Room(s)</label>
+              <input type="text" id="drwRooms" value="${selectedBooking.assigned_rooms}" />
+            </div>
+            <div class="light-field" style="margin-bottom:16px;">
+              <label>Front-Desk Notes</label>
+              <textarea id="drwNotes" rows="3">${selectedBooking.notes || ''}</textarea>
+            </div>
+            <button type="button" id="saveDrawerBtn" class="btn-pill btn-brass" style="width:100%;">Save Changes</button>
+          </div>
+        </div>`
+          : ''
+      }
+
+      ${
+        blockDraft
+          ? `
+        <div class="admin-drawer-backdrop" id="admBlockBg">
+          <div class="admin-drawer-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <h3 style="font-family:var(--font-display);font-size:1.6rem;margin:0;">Block / Reserve Room ${blockDraft.room}</h3>
+              <button type="button" id="closeBlockBtn" class="btn-pill btn-outline-light" style="padding:6px 12px;">✕</button>
+            </div>
+            <form id="calBlockForm" style="display:grid;gap:12px;">
+              <div class="light-field"><label>Guest / Walk-In Name</label><input type="text" id="blkName" required placeholder="Walk-In Guest" /></div>
+              <div class="light-field"><label>Phone</label><input type="tel" id="blkPhone" required value="9790718207" /></div>
+              <div class="light-field"><label>Check-In</label><input type="date" id="blkIn" value="${blockDraft.checkIn}" required /></div>
+              <div class="light-field"><label>Check-Out</label><input type="date" id="blkOut" value="${blockDraft.checkOut}" required /></div>
+              <div class="light-field"><label>Room #</label><input type="text" id="blkRoom" value="${blockDraft.room}" required /></div>
+              <button type="submit" class="btn-pill btn-brass" style="width:100%;">Confirm Room Block</button>
+            </form>
+          </div>
+        </div>`
+          : ''
+      }
+    `;
+
+    appRoot.querySelectorAll('[data-atab]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.atab;
+        sidebarOpen = false;
+        renderShell();
+      })
+    );
+    document.getElementById('admMobNavBtn')?.addEventListener('click', () => {
+      sidebarOpen = !sidebarOpen;
+      renderShell();
+    });
+    document.getElementById('admThemeBtn')?.addEventListener('click', () => {
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+      renderShell();
+    });
+    document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
+      sessionStorage.removeItem('luna_demo_admin');
+      try { await fetch('/api/admin/logout', { method: 'POST' }); } catch {}
+      renderAdmin();
+    });
+    document.getElementById('calPrev')?.addEventListener('click', () => { calStart = addDays(calStart, -7); renderShell(); });
+    document.getElementById('calNext')?.addEventListener('click', () => { calStart = addDays(calStart, 7); renderShell(); });
+    document.getElementById('calToday')?.addEventListener('click', () => { calStart = new Date(); calStart.setHours(0, 0, 0, 0); renderShell(); });
+    document.getElementById('calJump')?.addEventListener('change', (e) => {
+      if (e.target.value) { calStart = new Date(`${e.target.value}T00:00:00`); renderShell(); }
+    });
+    appRoot.querySelectorAll('[data-open-booking]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        selectedBooking = data.bookings.find((b) => b.booking_id === btn.dataset.openBooking) || null;
+        renderShell();
+      })
+    );
+    appRoot.querySelectorAll('[data-new-block]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const dIn = btn.dataset.blockDate;
+        const dOut = isoDate(addDays(new Date(`${dIn}T00:00:00`), 1));
+        blockDraft = { room: btn.dataset.newBlock, checkIn: dIn, checkOut: dOut };
+        renderShell();
+      })
+    );
+    document.getElementById('closeDrawerBtn')?.addEventListener('click', () => { selectedBooking = null; renderShell(); });
+    document.getElementById('saveDrawerBtn')?.addEventListener('click', async () => {
+      const patch = {
+        booking_id: selectedBooking.booking_id,
+        booking_status: document.getElementById('drwStatus').value,
+        assigned_rooms: document.getElementById('drwRooms').value,
+        notes: document.getElementById('drwNotes').value,
+      };
+      Object.assign(selectedBooking, patch);
+      if (!isStaticFallback) {
+        await fetch('/api/admin/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+      }
+      selectedBooking = null;
+      showToast('Booking Updated', `${patch.booking_id} saved.`);
+      renderShell();
+    });
+    document.getElementById('closeBlockBtn')?.addEventListener('click', () => { blockDraft = null; renderShell(); });
+    document.getElementById('calBlockForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        guest_name: document.getElementById('blkName').value,
+        guest_phone: document.getElementById('blkPhone').value,
+        check_in: document.getElementById('blkIn').value,
+        check_out: document.getElementById('blkOut').value,
+        assigned_rooms: document.getElementById('blkRoom').value,
+      };
+      if (!isStaticFallback) {
+        const res = await fetch('/api/admin/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.ok) { const r = await res.json(); data.bookings.unshift(r.booking); }
+      } else {
+        data.bookings.unshift({ booking_id: `LP-PDY-${Math.floor(1000 + Math.random() * 9000)}`, ...payload, total_amount: 3800, payment_status: 'WALK_IN', booking_status: 'Walk-In Block', rental_bike: 0 });
+      }
+      blockDraft = null;
+      showToast('Room Blocked', `Room ${payload.assigned_rooms} blocked.`);
+      renderShell();
+    });
+    document.getElementById('admSearch')?.addEventListener('input', (e) => { searchQ = e.target.value; renderShell(); });
+    document.getElementById('admFilter')?.addEventListener('change', (e) => { statusFilter = e.target.value; renderShell(); });
+    document.getElementById('admExportCsv')?.addEventListener('click', () => {
+      const rows = [['Booking ID', 'Guest', 'Phone', 'Check-In', 'Check-Out', 'Rooms', 'Total INR', 'Payment', 'Status'], ...filteredBookings.map((b) => [b.booking_id, b.guest_name, b.guest_phone, b.check_in, b.check_out, b.assigned_rooms, b.total_amount, b.payment_status, b.booking_status])];
+      const csv = rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'luna-park-bookings.csv';
+      a.click();
+    });
+    appRoot.querySelectorAll('[data-rsave]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const num = Number(btn.dataset.rsave);
+        const status = appRoot.querySelector(`[data-rstatus="${num}"]`).value;
+        const rate = Number(appRoot.querySelector(`[data-rrate="${num}"]`).value);
+        const rm = data.rooms.find((r) => r.room_number === num);
+        if (rm) { rm.status = status; rm.rate = rate; }
+        if (!isStaticFallback) {
+          await fetch('/api/admin/rooms', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_number: num, status, rate }) });
+        }
+        showToast('Room Updated', `Room ${num} (${status}) · ${formatINR(rate)}`);
+      })
+    );
+    appRoot.querySelectorAll('[data-del-promo]').forEach((btn) =>
+      btn.addEventListener('click', () => { data.settings.promos.splice(Number(btn.dataset.delPromo), 1); renderShell(); })
+    );
+    document.getElementById('addPromoBtn')?.addEventListener('click', () => {
+      const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
+      const pct = Number(document.getElementById('newPromoPct').value) || 10;
+      if (code) { data.settings.promos.push({ code, discountPct: pct, active: true }); renderShell(); }
+    });
+    document.getElementById('admSaveSettings')?.addEventListener('click', async () => {
+      data.settings.bikeRate = Number(document.getElementById('admBikeRate').value) || 500;
+      if (!isStaticFallback) {
+        await fetch('/api/admin/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data.settings) });
+      }
+      showToast('Settings Saved', 'Direct-booking controls updated.');
+    });
+  };
+
+  renderShell();
 }
 
 /* Footer Concierge Form */

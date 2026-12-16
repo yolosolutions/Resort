@@ -1,3 +1,12 @@
+import {
+  getPublicInventory,
+  getAdminOverview,
+  updateRoom,
+  upsertBooking,
+  updateBookingById,
+  updateSettings,
+} from './server/db.js';
+
 const SUITES = {
   'vintage-room': { name: 'Luna Park Vintage Room', rate: 3800 },
 };
@@ -403,9 +412,154 @@ async function handleGetOrderStatus(env, orderId) {
   });
 }
 
+async function signSessionToken(payloadStr, secret) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadStr));
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+  return `${btoa(payloadStr)}.${b64}`;
+}
+
+async function verifySessionToken(token, secret) {
+  if (!token || !token.includes('.')) return null;
+  const [dataB64, sigB64] = token.split('.');
+  try {
+    const payloadStr = atob(dataB64);
+    const expected = await signSessionToken(payloadStr, secret);
+    if (expected !== token) return null;
+    const data = JSON.parse(payloadStr);
+    if (!data.exp || Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function getCookie(request, name) {
+  const raw = request.headers.get('Cookie') || '';
+  for (const part of raw.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(rest.join('='));
+  }
+  return '';
+}
+
+function getAdminSecret(env) {
+  return env?.ADMIN_SESSION_SECRET || env?.ADMIN_PASSWORD || 'lunapark2026';
+}
+
+async function requireAdmin(request, env) {
+  const secret = getAdminSecret(env);
+  const token = getCookie(request, 'luna_admin_session');
+  return verifySessionToken(token, secret);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/api/inventory' && request.method === 'GET') {
+      return json(await getPublicInventory(env));
+    }
+
+    if (url.pathname === '/api/admin/login' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const expected = env?.ADMIN_PASSWORD || 'lunapark2026';
+      if (!body.password || body.password !== expected) {
+        return json({ error: 'Invalid staff password.' }, 401);
+      }
+      const secret = getAdminSecret(env);
+      const token = await signSessionToken(
+        JSON.stringify({ role: 'admin', exp: Date.now() + 1000 * 60 * 60 * 12 }),
+        secret
+      );
+      const isHttps = url.protocol === 'https:';
+      const cookie = `luna_admin_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}; Max-Age=43200`;
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Set-Cookie': cookie,
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    if (url.pathname === '/api/admin/logout' && request.method === 'POST') {
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Set-Cookie': 'luna_admin_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    if (url.pathname === '/api/admin/session' && request.method === 'GET') {
+      const session = await requireAdmin(request, env);
+      if (!session) return json({ authenticated: false }, 401);
+      return json({ authenticated: true, role: session.role });
+    }
+
+    if (url.pathname.startsWith('/api/admin/')) {
+      const session = await requireAdmin(request, env);
+      if (!session) return json({ error: 'Unauthorized' }, 401);
+
+      if (url.pathname === '/api/admin/overview' && request.method === 'GET') {
+        return json(await getAdminOverview(env));
+      }
+
+      if (url.pathname === '/api/admin/rooms' && request.method === 'PATCH') {
+        const body = await request.json().catch(() => ({}));
+        const updated = await updateRoom(env, body.room_number, body);
+        if (!updated) return json({ error: 'Room not found' }, 404);
+        return json({ room: updated });
+      }
+
+      if (url.pathname === '/api/admin/bookings' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const booking = {
+          booking_id: generateBookingId(),
+          order_id: `WALKIN_${Date.now()}`,
+          guest_name: body.guest_name || 'Walk-In Guest',
+          guest_email: body.guest_email || '',
+          guest_phone: body.guest_phone || '9790718207',
+          check_in: body.check_in,
+          check_out: body.check_out,
+          guests: Number(body.guests) || 2,
+          assigned_rooms: String(body.assigned_rooms || '101'),
+          rental_bike: body.rental_bike ? 1 : 0,
+          promo_code: '',
+          total_amount: Number(body.total_amount) || 3800,
+          payment_status: 'WALK_IN',
+          booking_status: 'Walk-In Block',
+          notes: body.notes || 'Blocked via Front Desk',
+        };
+        await upsertBooking(env, booking);
+        return json({ booking }, 201);
+      }
+
+      if (url.pathname === '/api/admin/bookings' && request.method === 'PATCH') {
+        const body = await request.json().catch(() => ({}));
+        const updated = await updateBookingById(env, body.booking_id, body);
+        if (!updated) return json({ error: 'Booking not found' }, 404);
+        return json({ booking: updated });
+      }
+
+      if (url.pathname === '/api/admin/settings' && request.method === 'PATCH') {
+        const body = await request.json().catch(() => ({}));
+        const settings = await updateSettings(env, body);
+        return json({ settings });
+      }
+
+      return json({ error: 'Not Found' }, 404);
+    }
 
     if (url.pathname === '/api/payments/create-order' && request.method === 'POST') {
       return handleCreateOrder(request, env);
