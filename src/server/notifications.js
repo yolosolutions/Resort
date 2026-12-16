@@ -1,5 +1,4 @@
-// Live Email (Resend) & Modular WhatsApp / SMS Notification Dispatcher
-import { logNotification } from './db.js';
+// Live Email (Resend) & Modular WhatsApp / SMS Notification Dispatcher (stateless, zero D1 log writes)
 
 function buildTemplates(eventType, b) {
   const room = b.assigned_rooms || '101';
@@ -109,14 +108,7 @@ export async function sendChannelNotification(env, channel, booking, eventType =
     }
   }
 
-  return logNotification(env, {
-    booking_id: booking.booking_id,
-    channel,
-    recipient,
-    template_name: tpl.template,
-    status,
-    detail,
-  });
+  return { booking_id: booking.booking_id, channel, recipient, template_name: tpl.template, status, detail };
 }
 
 export async function dispatchLifecycleNotifications(env, eventType, booking) {

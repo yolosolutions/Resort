@@ -9,20 +9,6 @@ CREATE TABLE IF NOT EXISTS rooms (
   updated_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS guests (
-  id TEXT PRIMARY KEY,
-  full_name TEXT NOT NULL,
-  phone TEXT UNIQUE NOT NULL,
-  email TEXT DEFAULT '',
-  id_proof_type TEXT DEFAULT '',
-  id_proof_number TEXT DEFAULT '',
-  guest_tag TEXT NOT NULL DEFAULT 'Regular',
-  notes TEXT DEFAULT '',
-  total_stays INTEGER NOT NULL DEFAULT 1,
-  total_spent INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS bookings (
   booking_id TEXT PRIMARY KEY,
   order_id TEXT NOT NULL,
@@ -62,17 +48,6 @@ CREATE TABLE IF NOT EXISTS payments (
   reference_id TEXT DEFAULT '',
   type TEXT NOT NULL DEFAULT 'ADVANCE',
   recorded_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS notification_logs (
-  id TEXT PRIMARY KEY,
-  booking_id TEXT NOT NULL,
-  channel TEXT NOT NULL,
-  recipient TEXT NOT NULL,
-  template_name TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'QUEUED_DEMO',
-  detail TEXT DEFAULT '',
-  created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS settings (

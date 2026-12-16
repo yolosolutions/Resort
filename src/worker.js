@@ -10,10 +10,9 @@ import {
   addExtraCharges,
   recordPayment,
   settleAndCloseBooking,
-  updateGuest,
   updateSettings,
 } from './server/db.js';
-import { dispatchLifecycleNotifications, sendChannelNotification } from './server/notifications.js';
+import { dispatchLifecycleNotifications } from './server/notifications.js';
 
 const SUITES = {
   'vintage-room': { name: 'Luna Park Vintage Room', rate: 3800 },
@@ -637,23 +636,6 @@ export default {
           await dispatchLifecycleNotifications(env, 'BOOKING_CLOSED', updated);
           return json({ booking: updated });
         }
-      }
-
-      const guestMatch = url.pathname.match(/^\/api\/admin\/guests\/([^/]+)$/);
-      if (guestMatch && request.method === 'PATCH') {
-        const body = await request.json().catch(() => ({}));
-        const updated = await updateGuest(env, decodeURIComponent(guestMatch[1]), body);
-        if (!updated) return json({ error: 'Guest not found' }, 404);
-        return json({ guest: updated });
-      }
-
-      if (url.pathname === '/api/admin/notifications/send' && request.method === 'POST') {
-        const body = await request.json().catch(() => ({}));
-        const ov = await getAdminOverview(env);
-        const booking = ov.bookings.find((b) => b.booking_id === body.booking_id);
-        if (!booking) return json({ error: 'Booking not found' }, 404);
-        const log = await sendChannelNotification(env, body.channel || 'EMAIL', booking, body.event_type || 'BOOKING_CONFIRMED');
-        return json({ log });
       }
 
       if (url.pathname === '/api/admin/bookings' && request.method === 'PATCH') {

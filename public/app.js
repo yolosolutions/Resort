@@ -2795,8 +2795,6 @@ async function renderAdmin() {
             <button type="button" class="admin-nav-btn ${activeTab === 'calendar' ? 'is-active' : ''}" data-atab="calendar"><span>${tAdm.tabCal}</span><span>14D</span></button>
             <button type="button" class="admin-nav-btn ${activeTab === 'bookings' ? 'is-active' : ''}" data-atab="bookings"><span>${tAdm.tabClients}</span><span>${data.bookings.length}</span></button>
             <button type="button" class="admin-nav-btn ${activeTab === 'payments' ? 'is-active' : ''}" data-atab="payments"><span>${adminLang === 'ta' ? 'கட்டணம் & கணக்கு முடிப்பு' : 'Payments & Closing'}</span><span>₹</span></button>
-            <button type="button" class="admin-nav-btn ${activeTab === 'guests' ? 'is-active' : ''}" data-atab="guests"><span>${adminLang === 'ta' ? 'விருந்தினர்கள் (CRM)' : 'Guests & CRM'}</span><span>${(data.guests || []).length}</span></button>
-            <button type="button" class="admin-nav-btn ${activeTab === 'notifications' ? 'is-active' : ''}" data-atab="notifications"><span>${adminLang === 'ta' ? 'தகவல் பதிவுகள்' : 'Notifications Log'}</span><span>${(data.notification_logs || []).length}</span></button>
             <button type="button" class="admin-nav-btn ${activeTab === 'rooms' ? 'is-active' : ''}" data-atab="rooms"><span>${tAdm.tabRooms}</span><span>101–111</span></button>
             <button type="button" class="admin-nav-btn ${activeTab === 'website' ? 'is-active' : ''}" data-atab="website"><span>${tAdm.tabWeb}</span><span>✎</span></button>
           </aside>
@@ -3075,61 +3073,6 @@ async function renderAdmin() {
                     .join('')}
                 </div>
               </div>`
-                : activeTab === 'guests'
-                ? `
-              <div class="summary-card" style="position:static;">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
-                  <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0;">Guests &amp; CRM Directory</h2>
-                  <input type="search" id="guestSearchInp" value="${guestSearchQ}" placeholder="Search Guest Name or Phone…" style="padding:10px 14px;border-radius:10px;border:1px solid var(--hairline-light);min-width:240px;" />
-                </div>
-                <div style="display:grid;gap:12px;">
-                  ${(data.guests || [])
-                    .filter((g) => !guestSearchQ || g.full_name.toLowerCase().includes(guestSearchQ.toLowerCase()) || g.phone.includes(guestSearchQ))
-                    .map(
-                      (g) => `
-                    <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">
-                      <div>
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                          <strong>${g.full_name}</strong> · ${g.phone}
-                          <span class="adm-pill adm-pill--staying">${g.guest_tag || 'Regular'}</span>
-                        </div>
-                        <div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">Stays: ${g.total_stays} · Lifetime Spend: ${formatINR(g.total_spent)} · ID: ${g.id_proof_type ? `${g.id_proof_type} (${g.id_proof_number})` : 'Not on file'}</div>
-                      </div>
-                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                        <select data-gtag="${g.id}" style="padding:7px 10px;border-radius:999px;border:1px solid var(--hairline-light);font-size:12px;">
-                          ${['Regular', 'Family', 'VIP', 'Corporate'].map((tg) => `<option value="${tg}" ${g.guest_tag === tg ? 'selected' : ''}>${tg}</option>`).join('')}
-                        </select>
-                        <button type="button" class="btn-pill btn-brass" style="padding:8px 14px;font-size:12px;" data-repeat-guest="${g.id}">Book Repeat Stay</button>
-                      </div>
-                    </div>`
-                    )
-                    .join('')}
-                </div>
-              </div>`
-                : activeTab === 'notifications'
-                ? `
-              <div class="summary-card" style="position:static;">
-                <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0 0 16px;">Communication &amp; Notification Log</h2>
-                <div style="display:grid;gap:10px;">
-                  ${(data.notification_logs || []).length === 0
-                    ? `<p style="color:var(--ink-muted);font-size:13.5px;">No notifications dispatched yet. Create or settle a booking to view live Email, WhatsApp, and SMS logs.</p>`
-                    : (data.notification_logs || [])
-                        .map(
-                          (n) => `
-                      <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;">
-                        <div style="max-width:640px;">
-                          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            <strong>${n.channel}</strong> · ${n.booking_id} → ${n.recipient}
-                            <span class="adm-pill ${n.status === 'SENT' ? 'adm-pill--free' : n.status === 'FAILED' ? 'adm-pill--blocked' : 'adm-pill--staying'}">${n.status === 'QUEUED_DEMO' ? 'Demo Preview' : n.status}</span>
-                          </div>
-                          <div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px;">${n.detail}</div>
-                        </div>
-                        <button type="button" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;" data-resend-notif="${n.booking_id}" data-resend-ch="${n.channel}">Resend</button>
-                      </div>`
-                        )
-                        .join('')}
-                </div>
-              </div>`
                 : `
               <div class="summary-card" style="position:static;">
                 <h2 style="font-family:var(--font-display);font-size:1.8rem;margin:0 0 6px;">Website Content &amp; Photos (No-Code Control)</h2>
@@ -3301,9 +3244,8 @@ async function renderAdmin() {
             </div>
             <button type="button" id="saveDrawerBtn" class="btn-pill btn-brass adm-btn-lg" style="width:100%;margin-bottom:10px;">Save Changes</button>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn-pill btn-outline-light" style="flex:1;padding:7px 10px;font-size:11.5px;" data-send-ch="EMAIL">Send Email</button>
-              <button type="button" class="btn-pill btn-outline-light" style="flex:1;padding:7px 10px;font-size:11.5px;" data-send-ch="WHATSAPP">Send WhatsApp</button>
-              <button type="button" class="btn-pill btn-outline-light" style="flex:1;padding:7px 10px;font-size:11.5px;" data-send-ch="SMS">Send SMS</button>
+              <a href="https://wa.me/91${String(selectedBooking.guest_phone).replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${selectedBooking.guest_name}, your Luna Park & Resort booking ${selectedBooking.booking_id} (Room ${selectedBooking.assigned_rooms}) is confirmed!`)}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="flex:1;padding:7px 10px;font-size:11.5px;text-align:center;">WhatsApp Guest</a>
+              <a href="sms:+91${String(selectedBooking.guest_phone).replace(/\D/g, '')}?body=${encodeURIComponent(`Luna Park & Resort: Booking ${selectedBooking.booking_id} Room ${selectedBooking.assigned_rooms} confirmed.`)}" class="btn-pill btn-outline-light" style="flex:1;padding:7px 10px;font-size:11.5px;text-align:center;">SMS Guest</a>
             </div>
           </div>
         </div>`
@@ -3653,35 +3595,9 @@ async function renderAdmin() {
       }
       const closedId = settleBooking.booking_id;
       settleBooking = null;
-      showToast('Booking Settled & Closed', `${closedId} closed, room freed, receipt logged.`);
+      showToast('Booking Settled & Closed', `${closedId} closed and room freed.`);
       await reloadAdminData();
     });
-    appRoot.querySelectorAll('[data-send-ch]').forEach((btn) =>
-      btn.addEventListener('click', async () => {
-        if (!isStaticFallback) {
-          await fetch('/api/admin/notifications/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ booking_id: selectedBooking.booking_id, channel: btn.dataset.sendCh }),
-          });
-        }
-        showToast('Notification Logged', `${btn.dataset.sendCh} queued/sent for ${selectedBooking.booking_id}.`);
-        await reloadAdminData();
-      })
-    );
-    appRoot.querySelectorAll('[data-resend-notif]').forEach((btn) =>
-      btn.addEventListener('click', async () => {
-        if (!isStaticFallback) {
-          await fetch('/api/admin/notifications/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ booking_id: btn.dataset.resendNotif, channel: btn.dataset.resendCh }),
-          });
-        }
-        showToast('Resent', `${btn.dataset.resendCh} resent for ${btn.dataset.resendNotif}.`);
-        await reloadAdminData();
-      })
-    );
     document.getElementById('payMethodFilter')?.addEventListener('change', (e) => { payFilter = e.target.value; renderShell(); });
     document.getElementById('payExportCsv')?.addEventListener('click', () => {
       const rows = [['Payment ID', 'Booking ID', 'Type', 'Method', 'Amount INR', 'Reference', 'Date'], ...(data.payments || []).map((p) => [p.id, p.booking_id, p.type, p.method, p.amount, p.reference_id, p.recorded_at])];
@@ -3691,39 +3607,6 @@ async function renderAdmin() {
       a.download = 'luna-park-payments.csv';
       a.click();
     });
-    document.getElementById('guestSearchInp')?.addEventListener('input', (e) => {
-      guestSearchQ = e.target.value;
-      const pos = e.target.selectionStart;
-      renderShell();
-      const el = document.getElementById('guestSearchInp');
-      if (el) { el.focus(); if (typeof pos === 'number') el.setSelectionRange(pos, pos); }
-    });
-    appRoot.querySelectorAll('[data-gtag]').forEach((sel) =>
-      sel.addEventListener('change', async () => {
-        if (!isStaticFallback) {
-          await fetch(`/api/admin/guests/${encodeURIComponent(sel.dataset.gtag)}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ guest_tag: sel.value }),
-          });
-        }
-        showToast('Guest Updated', `Tag set to ${sel.value}.`);
-        await reloadAdminData();
-      })
-    );
-    appRoot.querySelectorAll('[data-repeat-guest]').forEach((btn) =>
-      btn.addEventListener('click', () => {
-        const g = (data.guests || []).find((x) => x.id === btn.dataset.repeatGuest);
-        blockDraft = { room: '101', checkIn: todayIso, checkOut: isoDate(addDays(new Date(), 1)) };
-        renderShell();
-        if (g) {
-          const nEl = document.getElementById('blkName');
-          const pEl = document.getElementById('blkPhone');
-          if (nEl) nEl.value = g.full_name;
-          if (pEl) pEl.value = g.phone;
-        }
-      })
-    );
   };
 
   renderShell();

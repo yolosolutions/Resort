@@ -1,5 +1,5 @@
 // Persistent Storage Repository for Luna Park & Resort (Pondicherry)
-// Supports Cloudflare D1 (env.DB), Workers KV (env.RESORT_KV), and seeded in-memory fallback.
+// Lean Cloudflare D1 (env.DB) schema: rooms, bookings, payments, settings.
 
 const DEFAULT_ROOMS = Array.from({ length: 11 }, (_, i) => ({
   room_number: 101 + i,
@@ -103,12 +103,6 @@ const DEFAULT_BOOKINGS = [
   },
 ];
 
-const DEFAULT_GUESTS = [
-  { id: 'G_9790718207', full_name: 'Deeshitha SJ', phone: '9790718207', email: 'deeshitha@example.com', id_proof_type: 'Aadhaar', id_proof_number: 'XXXX-4812', guest_tag: 'Family', notes: '5/5 Google Reviewer', total_stays: 1, total_spent: 9164, created_at: '2026-12-15T10:15:00.000Z' },
-  { id: 'G_7358281898', full_name: 'Hema Priya', phone: '7358281898', email: 'hemapriya@example.com', id_proof_type: 'Aadhaar', id_proof_number: 'XXXX-9021', guest_tag: 'Family', notes: 'Poolside preference', total_stays: 1, total_spent: 4484, created_at: '2026-12-15T14:30:00.000Z' },
-  { id: 'G_7338967338', full_name: 'Arjun & Meera', phone: '7338967338', email: '', id_proof_type: '', id_proof_number: '', guest_tag: 'Regular', notes: 'Phone booking', total_stays: 1, total_spent: 2000, created_at: '2026-12-16T04:00:00.000Z' },
-];
-
 const DEFAULT_PAYMENTS = [
   { id: 'PAY_SEED_1', booking_id: 'LP-PDY-8492', amount: 9164, method: 'Cashfree', reference_id: 'CF_SEED_8492', type: 'ADVANCE', recorded_at: '2026-12-15T10:15:00.000Z' },
   { id: 'PAY_SEED_2', booking_id: 'LP-PDY-7315', amount: 4484, method: 'Cashfree', reference_id: 'CF_SEED_7315', type: 'ADVANCE', recorded_at: '2026-12-15T14:30:00.000Z' },
@@ -147,9 +141,7 @@ const DEFAULT_SETTINGS = {
 const MEM = {
   rooms: structuredClone(DEFAULT_ROOMS),
   bookings: structuredClone(DEFAULT_BOOKINGS),
-  guests: structuredClone(DEFAULT_GUESTS),
   payments: structuredClone(DEFAULT_PAYMENTS),
-  notification_logs: [],
   settings: structuredClone(DEFAULT_SETTINGS),
 };
 
@@ -164,19 +156,6 @@ async function ensureD1Seeded(db) {
       status TEXT NOT NULL DEFAULT 'available',
       rate INTEGER NOT NULL DEFAULT 3800,
       updated_at TEXT NOT NULL
-    )`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS guests (
-      id TEXT PRIMARY KEY,
-      full_name TEXT NOT NULL,
-      phone TEXT UNIQUE NOT NULL,
-      email TEXT DEFAULT '',
-      id_proof_type TEXT DEFAULT '',
-      id_proof_number TEXT DEFAULT '',
-      guest_tag TEXT NOT NULL DEFAULT 'Regular',
-      notes TEXT DEFAULT '',
-      total_stays INTEGER NOT NULL DEFAULT 1,
-      total_spent INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL
     )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS bookings (
       booking_id TEXT PRIMARY KEY,
@@ -217,23 +196,12 @@ async function ensureD1Seeded(db) {
       type TEXT NOT NULL DEFAULT 'ADVANCE',
       recorded_at TEXT NOT NULL
     )`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS notification_logs (
-      id TEXT PRIMARY KEY,
-      booking_id TEXT NOT NULL,
-      channel TEXT NOT NULL,
-      recipient TEXT NOT NULL,
-      template_name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'QUEUED_DEMO',
-      detail TEXT DEFAULT '',
-      created_at TEXT NOT NULL
-    )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )`),
   ]);
 
-  // Safe migrations for existing bookings tables
   const alterCols = [
     "ALTER TABLE bookings ADD COLUMN email TEXT DEFAULT ''",
     "ALTER TABLE bookings ADD COLUMN base_amount INTEGER NOT NULL DEFAULT 0",
@@ -282,12 +250,6 @@ async function ensureD1Seeded(db) {
     );
   }
 
-  const guestCount = await db.prepare('SELECT COUNT(*) AS cnt FROM guests').first();
-  if (!guestCount || Number(guestCount.cnt) === 0) {
-    const insG = db.prepare('INSERT OR IGNORE INTO guests (id, full_name, phone, email, id_proof_type, id_proof_number, guest_tag, notes, total_stays, total_spent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    await db.batch(DEFAULT_GUESTS.map((g) => insG.bind(g.id, g.full_name, g.phone, g.email, g.id_proof_type, g.id_proof_number, g.guest_tag, g.notes, g.total_stays, g.total_spent, g.created_at)));
-  }
-
   const payCount = await db.prepare('SELECT COUNT(*) AS cnt FROM payments').first();
   if (!payCount || Number(payCount.cnt) === 0) {
     const insP = db.prepare('INSERT OR IGNORE INTO payments (id, booking_id, amount, method, reference_id, type, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -304,12 +266,10 @@ async function ensureD1Seeded(db) {
 async function readState(env) {
   if (env?.DB) {
     await ensureD1Seeded(env.DB);
-    const [roomsRes, bookingsRes, guestsRes, paymentsRes, notifRes, settingsRow] = await Promise.all([
+    const [roomsRes, bookingsRes, paymentsRes, settingsRow] = await Promise.all([
       env.DB.prepare('SELECT room_number, name, status, rate, updated_at FROM rooms ORDER BY room_number ASC').all(),
       env.DB.prepare('SELECT * FROM bookings ORDER BY created_at DESC').all(),
-      env.DB.prepare('SELECT * FROM guests ORDER BY created_at DESC').all(),
       env.DB.prepare('SELECT * FROM payments ORDER BY recorded_at DESC').all(),
-      env.DB.prepare('SELECT * FROM notification_logs ORDER BY created_at DESC LIMIT 100').all(),
       env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind('resort_settings').first(),
     ]);
     let settings = structuredClone(DEFAULT_SETTINGS);
@@ -323,9 +283,7 @@ async function readState(env) {
         amount_paid: b.amount_paid ?? (b.payment_status === 'PAID' ? b.total_amount : 0),
         balance_due: b.balance_due ?? Math.max(0, (b.total_amount || 0) - (b.amount_paid ?? (b.payment_status === 'PAID' ? b.total_amount : 0))),
       })),
-      guests: guestsRes.results || [],
       payments: paymentsRes.results || [],
-      notification_logs: notifRes.results || [],
       settings,
     };
   }
@@ -350,7 +308,6 @@ export async function getSyncState(env) {
   return {
     state_version: Number(state.settings.state_version) || 1,
     latest_booking: state.bookings[0] ? { booking_id: state.bookings[0].booking_id, guest_name: state.bookings[0].guest_name, booking_status: state.bookings[0].booking_status } : null,
-    latest_notification: state.notification_logs[0] || null,
     timestamp: new Date().toISOString(),
   };
 }
@@ -428,40 +385,9 @@ export async function getAdminOverview(env) {
     },
     rooms: state.rooms,
     bookings: state.bookings,
-    guests: state.guests,
     payments: state.payments,
-    notification_logs: state.notification_logs,
     settings: state.settings,
   };
-}
-
-export async function upsertGuestFromBooking(env, b) {
-  const phone = String(b.guest_phone || '').replace(/\D/g, '').slice(-10) || b.guest_phone;
-  if (!phone) return null;
-  const id = `G_${phone}`;
-  const now = new Date().toISOString();
-  const paid = Number(b.amount_paid) || 0;
-
-  if (env?.DB) {
-    await ensureD1Seeded(env.DB);
-    const ex = await env.DB.prepare('SELECT * FROM guests WHERE phone = ?').bind(phone).first();
-    if (ex) {
-      await env.DB.prepare('UPDATE guests SET full_name = ?, email = COALESCE(NULLIF(?, ""), email), total_stays = total_stays + 1, total_spent = total_spent + ? WHERE phone = ?')
-        .bind(b.guest_name || ex.full_name, b.email || b.guest_email || '', paid, phone).run();
-    } else {
-      await env.DB.prepare('INSERT OR IGNORE INTO guests (id, full_name, phone, email, guest_tag, total_stays, total_spent, created_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)')
-        .bind(id, b.guest_name || 'Guest', phone, b.email || b.guest_email || '', 'Regular', paid, now).run();
-    }
-    return id;
-  }
-  const ex = MEM.guests.find((g) => g.phone === phone);
-  if (ex) {
-    ex.total_stays += 1;
-    ex.total_spent += paid;
-  } else {
-    MEM.guests.unshift({ id, full_name: b.guest_name || 'Guest', phone, email: b.email || b.guest_email || '', id_proof_type: '', id_proof_number: '', guest_tag: 'Regular', notes: '', total_stays: 1, total_spent: paid, created_at: now });
-  }
-  return id;
 }
 
 export async function updateRoom(env, roomNumber, patch) {
@@ -524,7 +450,6 @@ export async function upsertBooking(env, booking) {
       await env.DB.prepare('INSERT OR IGNORE INTO payments (id, booking_id, amount, method, reference_id, type, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .bind(`PAY_${Date.now()}`, booking.booking_id, paid, booking.payment_method || 'Cashfree', booking.order_id || booking.booking_id, 'ADVANCE', now).run();
     }
-    await upsertGuestFromBooking(env, { ...booking, amount_paid: paid });
     await bumpStateVersion(env);
     return { ...booking, amount_paid: paid, balance_due: due, status, created_at: now };
   }
@@ -532,7 +457,6 @@ export async function upsertBooking(env, booking) {
   const record = { ...booking, amount_paid: paid, balance_due: due, status, extra_charges: 0, discount_amount: 0, created_at: now };
   MEM.bookings.unshift(record);
   if (paid > 0) MEM.payments.unshift({ id: `PAY_${Date.now()}`, booking_id: booking.booking_id, amount: paid, method: booking.payment_method || 'Cashfree', reference_id: booking.order_id || '', type: 'ADVANCE', recorded_at: now });
-  await upsertGuestFromBooking(env, record);
   await bumpStateVersion(env);
   return record;
 }
@@ -556,14 +480,15 @@ export async function updateBookingById(env, bookingId, patch) {
 }
 
 export async function checkInBooking(env, bookingId, { id_proof_type = '', id_proof_number = '' } = {}) {
-  const b = await updateBookingById(env, bookingId, { booking_status: 'Checked-In', status: 'CHECKED_IN' });
-  if (!b) return null;
-  const phone = String(b.guest_phone || '').replace(/\D/g, '').slice(-10);
-  if (env?.DB && phone) {
-    await env.DB.prepare('UPDATE guests SET id_proof_type = COALESCE(NULLIF(?, ""), id_proof_type), id_proof_number = COALESCE(NULLIF(?, ""), id_proof_number) WHERE phone = ?')
-      .bind(id_proof_type, id_proof_number, phone).run();
+  const notePatch = id_proof_type || id_proof_number ? `ID: ${id_proof_type} ${id_proof_number}`.trim() : '';
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    const ex = await env.DB.prepare('SELECT * FROM bookings WHERE booking_id = ?').bind(bookingId).first();
+    if (!ex) return null;
+    const notes = notePatch ? `${ex.notes ? ex.notes + ' | ' : ''}${notePatch}` : ex.notes;
+    return updateBookingById(env, bookingId, { booking_status: 'Checked-In', status: 'CHECKED_IN', notes });
   }
-  return b;
+  return updateBookingById(env, bookingId, { booking_status: 'Checked-In', status: 'CHECKED_IN' });
 }
 
 export async function addExtraCharges(env, bookingId, extraAmount, note = '') {
@@ -607,10 +532,6 @@ export async function recordPayment(env, { booking_id, amount, method = 'UPI', r
     const nextPayStatus = nextDue === 0 ? 'PAID' : 'PARTIAL';
     await env.DB.prepare('UPDATE bookings SET amount_paid = ?, balance_due = ?, payment_status = ?, payment_method = ? WHERE booking_id = ?')
       .bind(nextPaid, nextDue, nextPayStatus, method, booking_id).run();
-    const gPhone = String(ex.guest_phone || '').replace(/\D/g, '').slice(-10);
-    if (gPhone && amt > 0) {
-      await env.DB.prepare('UPDATE guests SET total_spent = total_spent + ? WHERE phone = ?').bind(amt, gPhone).run();
-    }
     await bumpStateVersion(env);
     return { ...ex, amount_paid: nextPaid, balance_due: nextDue, payment_status: nextPayStatus };
   }
@@ -647,40 +568,6 @@ export async function settleAndCloseBooking(env, { booking_id, settlement_amount
   Object.assign(ex, { booking_status: 'CLOSED', status: 'CLOSED', payment_status: 'PAID', balance_due: 0, bike_returned: bike_returned ? 1 : 0, closed_at: now, closed_by_note });
   await bumpStateVersion(env);
   return ex;
-}
-
-export async function updateGuest(env, id, patch) {
-  if (env?.DB) {
-    await ensureD1Seeded(env.DB);
-    const ex = await env.DB.prepare('SELECT * FROM guests WHERE id = ?').bind(id).first();
-    if (!ex) return null;
-    const m = { ...ex, ...patch };
-    await env.DB.prepare('UPDATE guests SET guest_tag = ?, id_proof_type = ?, id_proof_number = ?, notes = ? WHERE id = ?')
-      .bind(m.guest_tag || 'Regular', m.id_proof_type || '', m.id_proof_number || '', m.notes || '', id).run();
-    await bumpStateVersion(env);
-    return m;
-  }
-  const ex = MEM.guests.find((g) => g.id === id);
-  if (!ex) return null;
-  Object.assign(ex, patch);
-  await bumpStateVersion(env);
-  return ex;
-}
-
-export async function logNotification(env, entry) {
-  const id = `NTF_${Date.now()}_${Math.floor(100 + Math.random() * 899)}`;
-  const now = new Date().toISOString();
-  const row = { id, ...entry, created_at: now };
-  if (env?.DB) {
-    await ensureD1Seeded(env.DB);
-    await env.DB.prepare('INSERT INTO notification_logs (id, booking_id, channel, recipient, template_name, status, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, entry.booking_id, entry.channel, entry.recipient, entry.template_name, entry.status, entry.detail || '', now).run();
-    await bumpStateVersion(env);
-    return row;
-  }
-  MEM.notification_logs.unshift(row);
-  await bumpStateVersion(env);
-  return row;
 }
 
 export async function updateSettings(env, patch) {
