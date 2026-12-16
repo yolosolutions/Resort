@@ -3806,3 +3806,8 @@ html[data-theme="dark"] .adm-pill--blocked { background: rgba(248, 113, 113, 0.2
     grid-template-columns: 1fr;
   }
 }
+
+html[data-theme="dark"] .admin-drawer-panel .btn-outline-light {
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.28);
+}

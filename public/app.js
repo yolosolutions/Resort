@@ -776,6 +776,10 @@ async function syncLiveInventory() {
     if (heroImg && liveInventory.siteSettings?.photos?.hero) {
       heroImg.src = liveInventory.siteSettings.photos.hero;
     }
+    const heroTitleEl = document.querySelector('.hero-title');
+    if (heroTitleEl && currentLang === 'en' && liveInventory.siteSettings?.heroTitle) {
+      heroTitleEl.innerHTML = liveInventory.siteSettings.heroTitle;
+    }
     const heroSubEl = document.querySelector('.hero-sub');
     if (heroSubEl && currentLang === 'en' && liveInventory.siteSettings?.heroSub) {
       heroSubEl.textContent = liveInventory.siteSettings.heroSub;
@@ -3040,7 +3044,16 @@ async function renderAdmin() {
     appRoot.querySelectorAll('[data-preset]').forEach((btn) =>
       btn.addEventListener('click', () => { datePreset = btn.dataset.preset; renderShell(); })
     );
-    document.getElementById('admSearch')?.addEventListener('input', (e) => { searchQ = e.target.value; renderShell(); });
+    document.getElementById('admSearch')?.addEventListener('input', (e) => {
+      searchQ = e.target.value;
+      const pos = e.target.selectionStart;
+      renderShell();
+      const el = document.getElementById('admSearch');
+      if (el) {
+        el.focus();
+        if (typeof pos === 'number') el.setSelectionRange(pos, pos);
+      }
+    });
     document.getElementById('admFilter')?.addEventListener('change', (e) => { statusFilter = e.target.value; renderShell(); });
     document.getElementById('admExportCsv')?.addEventListener('click', () => {
       const rows = [['Booking ID', 'Guest', 'Phone', 'Check-In', 'Check-Out', 'Rooms', 'Total INR', 'Payment', 'Status'], ...filteredBookings.map((b) => [b.booking_id, b.guest_name, b.guest_phone, b.check_in, b.check_out, b.assigned_rooms, b.total_amount, b.payment_status, b.booking_status])];
