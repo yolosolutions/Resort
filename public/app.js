@@ -147,7 +147,10 @@ function getBreakdown(suiteSlug = store.suiteSlug, addons = store.addons, checkI
   const selectedAddons = (addons || []).map((id) => ADDONS.find((a) => a.id === id)).filter(Boolean);
   const addonsTotal = selectedAddons.reduce((sum, a) => sum + a.price, 0);
   const taxable = roomSubtotal + addonsTotal;
-  const gst = Math.round(taxable * GST_RATE);
+  const gstPct = liveInventory?.siteSettings
+    ? (liveInventory.siteSettings.gstEnabled === false ? 0 : (Number(liveInventory.siteSettings.gstRate ?? 18) / 100))
+    : GST_RATE;
+  const gst = Math.round(taxable * gstPct);
   const total = taxable + gst;
   return { suite, nights, roomSubtotal, selectedAddons, addonsTotal, gst, total };
 }
@@ -731,6 +734,55 @@ function renderSuiteCard(suite, nights = 1, showTotal = false) {
 const TOTAL_ROOMS = 11;
 const MAX_GUESTS_PER_ROOM = 3;
 const PRESET_FULL_DATES = ['2026-12-25', '2026-12-31', '2027-01-01'];
+let liveInventory = null;
+
+async function syncLiveInventory() {
+  try {
+    const res = await fetch('/api/inventory');
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('application/json')) return;
+    liveInventory = await res.json();
+    const prevRate = SUITES[0]?.rate;
+    if (liveInventory.baseRate && SUITES[0]) {
+      SUITES[0].rate = liveInventory.baseRate;
+    }
+    if (liveInventory.siteSettings?.roomDescription && SUITES[0]) {
+      SUITES[0].shortDesc = liveInventory.siteSettings.roomDescription;
+    }
+    if (liveInventory.bikeRate) {
+      const bike = ADDONS.find((a) => a.id === 'rental-bike');
+      if (bike) bike.price = liveInventory.bikeRate;
+    }
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const ss = liveInventory.siteSettings;
+    if (ss?.photos && SUITES[0]) {
+      SUITES[0].image = ss.photos.room || SUITES[0].image;
+      SUITES[0].images = [ss.photos.room || '/assets/real-room-1.jpg', ss.photos.pool || '/assets/real-pool.jpg', ss.photos.dining || '/assets/real-dining-1.jpg'];
+    }
+    if (ss?.photos && EXPERIENCES.length) {
+      if (EXPERIENCES[0] && ss.photos.pool) EXPERIENCES[0].image = ss.photos.pool;
+      if (EXPERIENCES[1] && ss.photos.dining) EXPERIENCES[1].image = ss.photos.dining;
+    }
+    if (ss?.whatsappPhone) {
+      document.querySelectorAll('a[href^="https://wa.me/91"]').forEach((a) => {
+        a.href = a.href.replace(/https:\/\/wa\.me\/91\d+/, `https://wa.me/91${ss.whatsappPhone.replace(/\D/g, '')}`);
+      });
+    }
+    if (path !== '/admin' && prevRate !== SUITES[0]?.rate) {
+      renderRoute();
+      return;
+    }
+    const heroImg = document.getElementById('heroParallaxImg');
+    if (heroImg && liveInventory.siteSettings?.photos?.hero) {
+      heroImg.src = liveInventory.siteSettings.photos.hero;
+    }
+    const heroSubEl = document.querySelector('.hero-sub');
+    if (heroSubEl && currentLang === 'en' && liveInventory.siteSettings?.heroSub) {
+      heroSubEl.textContent = liveInventory.siteSettings.heroSub;
+    }
+  } catch {}
+}
+syncLiveInventory();
 
 function getBookedMap() {
   try {
@@ -788,7 +840,7 @@ function renderHome() {
   appRoot.innerHTML = `
     <section class="hero" aria-label="Luna Park & Resort Hero">
       <div class="hero-media">
-        <img src="/assets/real-hero.jpg" alt="Twilight courtyard and clean swimming pool at Luna Park and Resort near Auroville, Pondicherry" id="heroParallaxImg" />
+        <img src="${liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg'}" alt="Twilight courtyard and clean swimming pool at Luna Park and Resort near Auroville, Pondicherry" id="heroParallaxImg" />
       </div>
       <div class="hero-moonlight-shimmer" aria-hidden="true"></div>
       <div class="hero-scrim" aria-hidden="true"></div>
@@ -800,11 +852,15 @@ function renderHome() {
               <span>${t().hero.meta}</span>
             </div>
             <h1 class="hero-title">
-              <span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">${t().hero.titleLine1}</span></span>
-              <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">${t().hero.titleLine2}</span></span>
+              ${
+                currentLang === 'en' && liveInventory?.siteSettings?.heroTitle
+                  ? liveInventory.siteSettings.heroTitle
+                  : `<span class="headline-line"><span class="appear appear--mask" style="--d:0.32s">${t().hero.titleLine1}</span></span>
+                     <span class="headline-line"><span class="appear appear--mask" style="--d:0.46s">${t().hero.titleLine2}</span></span>`
+              }
             </h1>
             <p class="hero-sub appear appear--soft" style="--d:0.68s">
-              ${t().hero.sub}
+              ${currentLang === 'en' && liveInventory?.siteSettings?.heroSub ? liveInventory.siteSettings.heroSub : t().hero.sub}
             </p>
           </div>
           <form class="booking-bar appear appear--bar" style="--d:0.84s" id="heroBookingBar" aria-label="Check stay availability">
@@ -992,20 +1048,20 @@ function renderHome() {
             <span style="font-size:13px; color: rgba(247,243,235,0.62);">${t().gallery.hint}</span>
           </div>
           <div class="gallery-strip">
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-hero.jpg" data-lightbox-cap="Luna Park & Resort — Twilight Courtyard & Pool">
-              <img src="/assets/real-hero.jpg" alt="Twilight courtyard" loading="lazy" />
+            <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg'}" data-lightbox-cap="Luna Park & Resort — Twilight Courtyard & Pool">
+              <img src="${liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg'}" alt="Twilight courtyard" loading="lazy" />
               <span class="gallery-tile-label">Twilight Courtyard</span>
             </button>
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-pool.jpg" data-lightbox-cap="Clean, Well-Maintained Swimming Pool">
-              <img src="/assets/real-pool.jpg" alt="Clean swimming pool" loading="lazy" />
+            <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.pool || '/assets/real-pool.jpg'}" data-lightbox-cap="Clean, Well-Maintained Swimming Pool">
+              <img src="${liveInventory?.siteSettings?.photos?.pool || '/assets/real-pool.jpg'}" alt="Clean swimming pool" loading="lazy" />
               <span class="gallery-tile-label">Swimming Pool</span>
             </button>
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-room-1.jpg" data-lightbox-cap="Luna Park Vintage Room — Neat & Spacious">
-              <img src="/assets/real-room-1.jpg" alt="Luna Park Vintage Room" loading="lazy" />
+            <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.room || '/assets/real-room-1.jpg'}" data-lightbox-cap="Luna Park Vintage Room — Neat & Spacious">
+              <img src="${liveInventory?.siteSettings?.photos?.room || '/assets/real-room-1.jpg'}" alt="Luna Park Vintage Room" loading="lazy" />
               <span class="gallery-tile-label">Vintage Room</span>
             </button>
-            <button type="button" class="gallery-tile" data-lightbox-src="/assets/real-dining-1.jpg" data-lightbox-cap="1 Open-Air Outdoor Dining Space">
-              <img src="/assets/real-dining-1.jpg" alt="Outdoor dining space" loading="lazy" />
+            <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.dining || '/assets/real-dining-1.jpg'}" data-lightbox-cap="1 Open-Air Outdoor Dining Space">
+              <img src="${liveInventory?.siteSettings?.photos?.dining || '/assets/real-dining-1.jpg'}" alt="Outdoor dining space" loading="lazy" />
               <span class="gallery-tile-label">Outdoor Dining</span>
             </button>
           </div>
@@ -1991,13 +2047,14 @@ function renderDining() {
 
 function renderGallery() {
   document.title = 'Gallery — Luna Park Pondicherry';
+  const ph = liveInventory?.siteSettings?.photos || {};
   const frames = [
-    { src: '/assets/real-hero.jpg', label: 'Twilight Courtyard', cat: 'architecture', cap: 'Luna Park & Resort — Twilight Courtyard & Pool' },
-    { src: '/assets/real-colonnade.jpg', label: 'Colonnade Walkway', cat: 'architecture', cap: 'Colonnade Walkway Beside the Swimming Pool' },
-    { src: '/assets/real-pool.jpg', label: 'Swimming Pool', cat: 'architecture', cap: 'Clean, Crystal-Clear Swimming Pool' },
-    { src: '/assets/real-room-1.jpg', label: 'Vintage Room', cat: 'suites', cap: 'Luna Park Vintage Room — Neat & Spacious' },
+    { src: ph.hero || '/assets/real-hero.jpg', label: 'Twilight Courtyard', cat: 'architecture', cap: 'Luna Park & Resort — Twilight Courtyard & Pool' },
+    { src: ph.colonnade || '/assets/real-colonnade.jpg', label: 'Colonnade Walkway', cat: 'architecture', cap: 'Colonnade Walkway Beside the Swimming Pool' },
+    { src: ph.pool || '/assets/real-pool.jpg', label: 'Swimming Pool', cat: 'architecture', cap: 'Clean, Crystal-Clear Swimming Pool' },
+    { src: ph.room || '/assets/real-room-1.jpg', label: 'Vintage Room', cat: 'suites', cap: 'Luna Park Vintage Room — Neat & Spacious' },
     { src: '/assets/real-room-2.jpg', label: 'Teak Louvered Door', cat: 'suites', cap: 'Carved Teak Door & Crisp Bedding' },
-    { src: '/assets/real-dining-1.jpg', label: 'Outdoor Dining', cat: 'rituals', cap: '1 Open-Air Outdoor Dining Space' },
+    { src: ph.dining || '/assets/real-dining-1.jpg', label: 'Outdoor Dining', cat: 'rituals', cap: '1 Open-Air Outdoor Dining Space' },
     { src: '/assets/real-dining-2.jpg', label: 'Poolside Dining', cat: 'rituals', cap: 'Live-Edge Wooden Table Beside the Pool' },
   ];
 
@@ -2148,11 +2205,11 @@ function renderLocation() {
             </div>
             <p style="font-size:13.5px;color:var(--ink-muted);line-height:1.6;margin:18px 0 22px;">
               Direct Reservations &amp; Support:<br />
-              <strong><a href="tel:+919790718207">9790718207</a></strong> · <strong><a href="tel:+917358281898">7358281898</a></strong> · <strong><a href="tel:+917338967338">7338967338</a></strong>
+              ${(liveInventory?.siteSettings?.phones || ['9790718207', '7358281898', '7338967338']).map((p) => `<strong><a href="tel:+91${p.replace(/\D/g, '')}">${p}</a></strong>`).join(' · ')}
             </p>
             <div style="display:flex;flex-direction:column;gap:10px;">
               <a href="/stays" data-link class="btn-pill btn-brass" style="width:100%;padding-block:14px;"><span>Book From 11 Rooms</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></a>
-              <a href="https://wa.me/919790718207?text=Hello%20Luna%20Park%20%26%20Resort%2C%20I%20would%20like%20directions%20or%20room%20availability." target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="width:100%;padding-block:13px;"><span>WhatsApp (9790718207)</span></a>
+              <a href="https://wa.me/91${(liveInventory?.siteSettings?.whatsappPhone || '9790718207').replace(/\D/g, '')}?text=Hello%20Luna%20Park%20%26%20Resort%2C%20I%20would%20like%20directions%20or%20room%20availability." target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="width:100%;padding-block:13px;"><span>WhatsApp (${liveInventory?.siteSettings?.whatsappPhone || '9790718207'})</span></a>
             </div>
           </aside>
         </div>
@@ -2289,13 +2346,97 @@ async function renderAdmin() {
   }
 
   let activeTab = 'calendar';
+  let adminLang = localStorage.getItem('luna_admin_lang') || 'en';
+  let calViewMode = 'grid'; // 'grid' | 'list'
   let searchQ = '';
   let statusFilter = 'All';
+  let datePreset = 'all'; // 'today' | 'week' | 'month' | 'all'
   let sidebarOpen = false;
+  let showHelpDrawer = false;
   let calStart = new Date();
   calStart.setHours(0, 0, 0, 0);
   let selectedBooking = null;
   let blockDraft = null;
+
+  const L = () =>
+    adminLang === 'ta'
+      ? {
+          console: 'லூனா பார்க் · மேலாண்மை',
+          help: '? உதவி',
+          viewSite: 'இணையதளம் ↗',
+          signOut: 'வெளியேறு',
+          tabCal: 'இன்றைய முகப்பு & நாட்காட்டி',
+          tabClients: 'முன்பதிவு செய்தவர்கள்',
+          tabRooms: '11 அறைகள் & கட்டணம்',
+          tabWeb: 'இணையதள உள்ளடக்கம் & படங்கள்',
+          kpiFree: 'இன்று காலியான அறைகள்',
+          kpiStaying: 'தற்போது தங்கியவர்கள்',
+          kpiArrivals: 'இன்று வருபவர்கள்',
+          kpiRev: 'மொத்த வருமானம் (INR)',
+          todayArr: 'இன்று வருபவர்கள்',
+          todayOut: 'இன்று செல்பவர்கள்',
+          quickAct: 'விரைவு செயல்கள்',
+          btnCheckIn: 'உள்நுழைவு செய்',
+          btnCheckOut: 'வெளியேற்று & அறை காலி',
+          btnAddWalkIn: '+ தொலைபேசி / நேரடி முன்பதிவு',
+          btnBlockRoom: 'அறை தேதியை தடுக்க',
+          btnChangePrice: 'இன்றைய அறை கட்டணம் மாற்ற',
+          free: 'காலி',
+          staying: 'தங்கியுள்ளார்',
+          blocked: 'தடுக்கப்பட்டது',
+          paidOnline: 'ஆன்லைன் கட்டணம்',
+          payAtResort: 'நேரடி / தொலைபேசி',
+          savePublish: 'சேமி & இணையதளத்தில் வெளியிடு',
+        }
+      : {
+          console: 'LUNA PARK · OPERATIONS CONSOLE',
+          help: '? Help',
+          viewSite: 'View Live Site ↗',
+          signOut: 'Sign Out',
+          tabCal: "Today's Desk & Calendar",
+          tabClients: 'Booked Clients',
+          tabRooms: '11 Rooms & Tariffs',
+          tabWeb: 'Website Content & Photos',
+          kpiFree: 'Free Rooms Today',
+          kpiStaying: 'Guests Staying',
+          kpiArrivals: 'Arriving Today',
+          kpiRev: 'Direct Revenue (INR)',
+          todayArr: 'Arriving Today',
+          todayOut: 'Checking Out Today',
+          quickAct: 'Quick Actions',
+          btnCheckIn: 'Check In Guest',
+          btnCheckOut: 'Check Out & Free Room',
+          btnAddWalkIn: '+ Add Phone / Walk-In Booking',
+          btnBlockRoom: 'Block Room Dates',
+          btnChangePrice: "Change Today's Room Price",
+          free: 'Free',
+          staying: 'Guest Staying',
+          blocked: 'Blocked',
+          paidOnline: 'Paid Online',
+          payAtResort: 'Pay at Resort / Walk-In',
+          savePublish: 'Save & Publish to Website',
+        };
+
+  const compressImage = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1280;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
 
   const isoDate = (d) => d.toISOString().slice(0, 10);
   const addDays = (d, n) => {
@@ -2304,185 +2445,373 @@ async function renderAdmin() {
     return copy;
   };
   const todayIso = isoDate(new Date());
+  const weekEndIso = isoDate(addDays(new Date(), 7));
+  const monthEndIso = isoDate(addDays(new Date(), 30));
 
   const renderShell = () => {
+    const tAdm = L();
     const days = Array.from({ length: 14 }, (_, i) => addDays(calStart, i));
     const filteredBookings = data.bookings.filter((b) => {
       const matchStatus = statusFilter === 'All' || b.booking_status === statusFilter || b.payment_status === statusFilter;
+      const matchPreset =
+        datePreset === 'all' ||
+        (datePreset === 'today' && b.check_in <= todayIso && b.check_out >= todayIso) ||
+        (datePreset === 'week' && b.check_in <= weekEndIso && b.check_out >= todayIso) ||
+        (datePreset === 'month' && b.check_in <= monthEndIso && b.check_out >= todayIso);
       const q = searchQ.toLowerCase();
       const matchQ =
         !q ||
         (b.booking_id || '').toLowerCase().includes(q) ||
         (b.guest_name || '').toLowerCase().includes(q) ||
         (b.guest_phone || '').toLowerCase().includes(q);
-      return matchStatus && matchQ;
+      return matchStatus && matchPreset && matchQ;
     });
 
-    const upcomingCount = data.bookings.filter((b) => b.check_in >= todayIso && b.booking_status !== 'Cancelled').length;
+    const arrivingToday = data.bookings.filter((b) => b.check_in === todayIso && b.booking_status === 'Confirmed');
+    const checkingOutToday = data.bookings.filter((b) => b.check_out === todayIso && b.booking_status === 'Checked-In');
+    const freeTodayCount = data.rooms.filter((r) => r.status === 'available').length;
+    const activeStayingCount = data.bookings.filter((b) => b.booking_status === 'Checked-In').length;
+    const set = data.settings || {};
+    const photos = set.photos || {
+      hero: '/assets/real-hero.jpg',
+      pool: '/assets/real-pool.jpg',
+      dining: '/assets/real-dining-1.jpg',
+      room: '/assets/real-room-1.jpg',
+      colonnade: '/assets/real-colonnade.jpg',
+    };
+    const phones = Array.isArray(set.phones) ? set.phones : ['9790718207', '7358281898', '7338967338'];
 
     appRoot.innerHTML = `
       <div class="admin-shell">
         <header class="admin-topbar">
           <div class="admin-topbar-left">
-            <button type="button" id="admMobNavBtn" class="btn-pill btn-outline-dark admin-mobile-nav-btn" style="padding:6px 12px;font-size:12px;">☰ Menu</button>
-            <span class="admin-badge">LUNA PARK · OPERATIONS CONSOLE</span>
-            <span class="admin-status-pill">11 Rooms Active · Auroville, Pondicherry</span>
+            <button type="button" id="admMobNavBtn" class="btn-pill btn-outline-dark admin-mobile-nav-btn" style="padding:8px 14px;font-size:12px;">☰</button>
+            <span class="admin-badge">${tAdm.console}</span>
+            <span class="admin-status-pill">11 Rooms · Auroville</span>
           </div>
           <div class="admin-topbar-right">
+            <div class="lang-pill" role="group" aria-label="Admin language">
+              <button type="button" class="lang-btn" data-admlang="en" aria-pressed="${adminLang === 'en'}">EN</button>
+              <button type="button" class="lang-btn" data-admlang="ta" aria-pressed="${adminLang === 'ta'}">தமிழ்</button>
+            </div>
+            <button type="button" id="admHelpBtn" class="btn-pill btn-outline-dark" style="padding:7px 12px;font-size:12px;">${tAdm.help}</button>
             <button type="button" id="admThemeBtn" class="btn-pill btn-outline-dark" style="padding:7px 12px;font-size:12px;">${currentTheme === 'dark' ? '☀ Light' : '☾ Dark'}</button>
-            <a href="/" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-dark" style="padding:7px 14px;font-size:12px;">View Live Site ↗</a>
-            <button type="button" id="adminLogoutBtn" class="btn-pill btn-brass" style="padding:7px 14px;font-size:12px;">Sign Out</button>
+            <a href="/" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-dark" style="padding:7px 14px;font-size:12px;">${tAdm.viewSite}</a>
+            <button type="button" id="adminLogoutBtn" class="btn-pill btn-brass" style="padding:7px 14px;font-size:12px;">${tAdm.signOut}</button>
           </div>
         </header>
 
         <div class="admin-body">
           <aside class="admin-sidebar ${sidebarOpen ? 'is-open' : ''}">
-            <button type="button" class="admin-nav-btn ${activeTab === 'calendar' ? 'is-active' : ''}" data-atab="calendar"><span>Booking Calendar</span><span>14D</span></button>
-            <button type="button" class="admin-nav-btn ${activeTab === 'bookings' ? 'is-active' : ''}" data-atab="bookings"><span>Booked Clients</span><span>${data.bookings.length}</span></button>
-            <button type="button" class="admin-nav-btn ${activeTab === 'rooms' ? 'is-active' : ''}" data-atab="rooms"><span>11 Rooms &amp; Tariffs</span><span>101–111</span></button>
-            <button type="button" class="admin-nav-btn ${activeTab === 'controls' ? 'is-active' : ''}" data-atab="controls"><span>Direct-Booking Controls</span><span>⚙</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'calendar' ? 'is-active' : ''}" data-atab="calendar"><span>${tAdm.tabCal}</span><span>14D</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'bookings' ? 'is-active' : ''}" data-atab="bookings"><span>${tAdm.tabClients}</span><span>${data.bookings.length}</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'rooms' ? 'is-active' : ''}" data-atab="rooms"><span>${tAdm.tabRooms}</span><span>101–111</span></button>
+            <button type="button" class="admin-nav-btn ${activeTab === 'website' ? 'is-active' : ''}" data-atab="website"><span>${tAdm.tabWeb}</span><span>✎</span></button>
           </aside>
 
           <main class="admin-main">
             <div class="admin-kpi-grid">
-              <div class="admin-kpi-card"><strong>${data.kpis.availableToday} / ${data.kpis.totalRooms}</strong><span>Available Rooms Today</span></div>
-              <div class="admin-kpi-card"><strong>${data.kpis.activeCheckIns}</strong><span>Active Check-Ins</span></div>
-              <div class="admin-kpi-card"><strong>${upcomingCount}</strong><span>Upcoming Arrivals</span></div>
-              <div class="admin-kpi-card"><strong>${formatINR(data.kpis.revenue)}</strong><span>Direct Revenue (INR)</span></div>
+              <div class="admin-kpi-card"><strong>${freeTodayCount} / ${data.rooms.length}</strong><span>${tAdm.kpiFree}</span></div>
+              <div class="admin-kpi-card"><strong>${activeStayingCount}</strong><span>${tAdm.kpiStaying}</span></div>
+              <div class="admin-kpi-card"><strong>${arrivingToday.length}</strong><span>${tAdm.kpiArrivals}</span></div>
+              <div class="admin-kpi-card"><strong>${formatINR(data.kpis.revenue)}</strong><span>${tAdm.kpiRev}</span></div>
             </div>
 
             ${
               activeTab === 'calendar'
                 ? `
+              <div class="today-strip">
+                <div class="today-card">
+                  <h3>${tAdm.todayArr} (${arrivingToday.length})</h3>
+                  ${
+                    arrivingToday.length
+                      ? arrivingToday
+                          .map(
+                            (b) => `
+                        <div class="today-row">
+                          <span><strong>${b.guest_name}</strong> · Rm ${b.assigned_rooms}</span>
+                          <button type="button" class="btn-pill btn-brass" style="padding:6px 12px;font-size:11.5px;" data-quick-checkin="${b.booking_id}">${tAdm.btnCheckIn}</button>
+                        </div>`
+                          )
+                          .join('')
+                      : `<div style="font-size:13px;color:var(--ink-muted);">No pending arrivals for today (${todayIso}).</div>`
+                  }
+                </div>
+                <div class="today-card">
+                  <h3>${tAdm.todayOut} (${checkingOutToday.length})</h3>
+                  ${
+                    checkingOutToday.length
+                      ? checkingOutToday
+                          .map(
+                            (b) => `
+                        <div class="today-row">
+                          <span><strong>${b.guest_name}</strong> · Rm ${b.assigned_rooms}</span>
+                          <button type="button" class="btn-pill btn-outline-light" style="padding:6px 12px;font-size:11.5px;" data-quick-checkout="${b.booking_id}">${tAdm.btnCheckOut}</button>
+                        </div>`
+                          )
+                          .join('')
+                      : `<div style="font-size:13px;color:var(--ink-muted);">No check-outs scheduled for today.</div>`
+                  }
+                </div>
+                <div class="today-card">
+                  <h3>${tAdm.quickAct}</h3>
+                  <button type="button" id="qaWalkInBtn" class="btn-pill btn-brass adm-btn-lg" style="width:100%;">${tAdm.btnAddWalkIn}</button>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" id="qaBlockBtn" class="btn-pill btn-outline-light" style="flex:1 1 130px;min-height:44px;font-size:12px;white-space:normal;text-align:center;">${tAdm.btnBlockRoom}</button>
+                    <button type="button" id="qaPriceBtn" class="btn-pill btn-outline-light" style="flex:1 1 140px;min-height:44px;font-size:12px;white-space:normal;text-align:center;">${tAdm.btnChangePrice}</button>
+                  </div>
+                </div>
+              </div>
+
               <div class="summary-card" style="position:static;">
                 <div class="pms-toolbar">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="calPrev" class="btn-pill btn-outline-light" style="padding:7px 14px;font-size:12px;">&lt; Prev</button>
-                    <button type="button" id="calToday" class="btn-pill btn-brass" style="padding:7px 14px;font-size:12px;">Today</button>
-                    <button type="button" id="calNext" class="btn-pill btn-outline-light" style="padding:7px 14px;font-size:12px;">Next &gt;</button>
+                    <button type="button" id="calPrev" class="btn-pill btn-outline-light" style="padding:8px 14px;font-size:12px;">&lt; Prev</button>
+                    <button type="button" id="calToday" class="btn-pill btn-brass" style="padding:8px 14px;font-size:12px;">Today</button>
+                    <button type="button" id="calNext" class="btn-pill btn-outline-light" style="padding:8px 14px;font-size:12px;">Next &gt;</button>
                     <input type="date" id="calJump" value="${isoDate(calStart)}" style="padding:7px 10px;border-radius:999px;border:1px solid var(--hairline-light);font-size:12px;" />
+                    <button type="button" id="calToggleMode" class="btn-pill btn-outline-light" style="padding:8px 14px;font-size:12px;">${calViewMode === 'grid' ? 'Mobile List View' : '14-Day Grid View'}</button>
                   </div>
                   <div class="pms-legend">
-                    <span><i class="pms-dot" style="background:#14533b;"></i>Cashfree Paid</span>
-                    <span><i class="pms-dot" style="background:#b08946;"></i>Checked-In</span>
-                    <span><i class="pms-dot" style="background:#b55b41;"></i>Walk-In / Block</span>
+                    <span><i class="pms-dot" style="background:#14533b;"></i>${tAdm.paidOnline}</span>
+                    <span><i class="pms-dot" style="background:#b08946;"></i>${tAdm.staying}</span>
+                    <span><i class="pms-dot" style="background:#b55b41;"></i>${tAdm.blocked}</span>
                   </div>
                 </div>
-                <div class="pms-calendar-wrap">
-                  <table class="pms-table">
-                    <thead>
-                      <tr>
-                        <th class="pms-room-col">Rooms 101–111</th>
-                        ${days
-                          .map((d) => {
-                            const ds = isoDate(d);
-                            const wk = d.getDay() === 0 || d.getDay() === 6;
-                            const lbl = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
-                            return `<th class="${ds === todayIso ? 'is-today' : wk ? 'is-weekend' : ''}">${lbl}</th>`;
+                ${
+                  calViewMode === 'list'
+                    ? `<div style="display:grid;gap:10px;">
+                        ${data.rooms
+                          .map((room) => {
+                            const rNum = String(room.room_number);
+                            const activeB = data.bookings.find(
+                              (b) => b.booking_status !== 'Cancelled' && String(b.assigned_rooms).split(',').map((s) => s.trim()).includes(rNum) && b.check_in <= todayIso && b.check_out > todayIso
+                            );
+                            const pill = activeB
+                              ? `<span class="adm-pill adm-pill--staying">${tAdm.staying}: ${activeB.guest_name}</span>`
+                              : room.status === 'available'
+                              ? `<span class="adm-pill adm-pill--free">${tAdm.free}</span>`
+                              : `<span class="adm-pill adm-pill--blocked">${tAdm.blocked}</span>`;
+                            return `
+                              <div class="today-row" style="padding:12px 14px;">
+                                <div><strong>Room ${rNum}</strong> · ${formatINR(room.rate)}/night<div style="margin-top:4px;">${pill}</div></div>
+                                ${
+                                  activeB
+                                    ? `<button type="button" class="btn-pill btn-outline-light" style="padding:8px 14px;font-size:12px;" data-open-booking="${activeB.booking_id}">Open</button>`
+                                    : `<button type="button" class="btn-pill btn-brass" style="padding:8px 14px;font-size:12px;" data-new-block="${rNum}" data-block-date="${todayIso}">Book / Block</button>`
+                                }
+                              </div>`;
                           })
                           .join('')}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${data.rooms
-                        .map((room) => {
-                          const rNum = String(room.room_number);
-                          const dotCol = room.status === 'available' ? '#14533b' : room.status === 'blocked' ? '#b55b41' : '#6b7280';
-                          const cells = days
-                            .map((d) => {
-                              const ds = isoDate(d);
-                              const match = data.bookings.find(
-                                (b) =>
-                                  b.booking_status !== 'Cancelled' &&
-                                  String(b.assigned_rooms).split(',').map((s) => s.trim()).includes(rNum) &&
-                                  b.check_in <= ds &&
-                                  b.check_out > ds
-                              );
-                              if (match) {
-                                const cls =
-                                  match.booking_status === 'Checked-In'
-                                    ? 'pms-bar--checkedin'
-                                    : match.payment_status === 'WALK_IN' || match.booking_status === 'Walk-In Block'
-                                    ? 'pms-bar--walkin'
-                                    : 'pms-bar--paid';
-                                return `<td><button type="button" class="pms-bar ${cls}" data-open-booking="${match.booking_id}" title="${match.guest_name} (${match.booking_id})">${match.guest_name}</button></td>`;
-                              }
-                              return `<td><button type="button" class="pms-cell-empty" data-new-block="${rNum}" data-block-date="${ds}" title="Block Room ${rNum} on ${ds}">+</button></td>`;
-                            })
-                            .join('');
-                          return `<tr><td class="pms-room-col"><span class="pms-dot" style="background:${dotCol};"></span>Room ${rNum} <span style="font-weight:400;color:var(--ink-muted);font-size:11px;">(${formatINR(room.rate)})</span></td>${cells}</tr>`;
-                        })
-                        .join('')}
-                    </tbody>
-                  </table>
-                </div>
+                      </div>`
+                    : `<div class="pms-calendar-wrap">
+                        <table class="pms-table">
+                          <thead>
+                            <tr>
+                              <th class="pms-room-col">Rooms 101–111</th>
+                              ${days
+                                .map((d) => {
+                                  const ds = isoDate(d);
+                                  const wk = d.getDay() === 0 || d.getDay() === 6;
+                                  const lbl = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                                  return `<th class="${ds === todayIso ? 'is-today' : wk ? 'is-weekend' : ''}">${lbl}</th>`;
+                                })
+                                .join('')}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${data.rooms
+                              .map((room) => {
+                                const rNum = String(room.room_number);
+                                const dotCol = room.status === 'available' ? '#14533b' : room.status === 'blocked' ? '#b55b41' : '#6b7280';
+                                let cellsHtml = '';
+                                for (let i = 0; i < days.length; ) {
+                                  const ds = isoDate(days[i]);
+                                  const match = data.bookings.find(
+                                    (b) =>
+                                      b.booking_status !== 'Cancelled' &&
+                                      String(b.assigned_rooms).split(',').map((s) => s.trim()).includes(rNum) &&
+                                      b.check_in <= ds &&
+                                      b.check_out > ds
+                                  );
+                                  if (match) {
+                                    let span = 1;
+                                    while (i + span < days.length) {
+                                      const nextDs = isoDate(days[i + span]);
+                                      if (match.check_in <= nextDs && match.check_out > nextDs) span++;
+                                      else break;
+                                    }
+                                    const cls =
+                                      match.booking_status === 'Checked-In'
+                                        ? 'pms-bar--checkedin'
+                                        : match.payment_status === 'WALK_IN' || match.booking_status === 'Walk-In Block'
+                                        ? 'pms-bar--walkin'
+                                        : 'pms-bar--paid';
+                                    cellsHtml += `<td colspan="${span}"><button type="button" class="pms-bar ${cls}" data-open-booking="${match.booking_id}" title="${match.guest_name} (${match.booking_id})">${match.guest_name} · ${match.booking_id}</button></td>`;
+                                    i += span;
+                                  } else {
+                                    cellsHtml += `<td><button type="button" class="pms-cell-empty" data-new-block="${rNum}" data-block-date="${ds}" title="Block Room ${rNum} on ${ds}">+</button></td>`;
+                                    i += 1;
+                                  }
+                                }
+                                return `<tr><td class="pms-room-col"><span class="pms-dot" style="background:${dotCol};"></span>Room ${rNum} <span style="font-weight:400;color:var(--ink-muted);font-size:11px;">(${formatINR(room.rate)})</span></td>${cellsHtml}</tr>`;
+                              })
+                              .join('')}
+                          </tbody>
+                        </table>
+                      </div>`
+                }
               </div>`
                 : activeTab === 'bookings'
                 ? `
               <div class="summary-card" style="position:static;">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                  ${[
+                    ['today', 'Today'],
+                    ['week', 'This Week'],
+                    ['month', 'This Month'],
+                    ['all', 'All Bookings'],
+                  ]
+                    .map(
+                      ([k, lbl]) =>
+                        `<button type="button" class="btn-pill ${datePreset === k ? 'btn-brass' : 'btn-outline-light'}" style="padding:8px 16px;font-size:12.5px;" data-preset="${k}">${lbl}</button>`
+                    )
+                    .join('')}
+                </div>
                 <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px;">
                   <div style="display:flex;flex-wrap:wrap;gap:10px;flex:1;">
-                    <input type="search" id="admSearch" value="${searchQ}" placeholder="Search Booking ID, Guest, or Phone…" style="padding:10px 14px;border-radius:10px;border:1px solid var(--hairline-light);min-width:220px;flex:1;" />
-                    <select id="admFilter" style="padding:10px 14px;border-radius:10px;border:1px solid var(--hairline-light);">
+                    <input type="search" id="admSearch" value="${searchQ}" placeholder="Search Booking ID, Guest Name, or Phone…" style="padding:12px 14px;border-radius:12px;border:1px solid var(--hairline-light);min-width:220px;flex:1;" />
+                    <select id="admFilter" style="padding:12px 14px;border-radius:12px;border:1px solid var(--hairline-light);">
                       ${['All', 'Confirmed', 'Checked-In', 'Walk-In Block', 'Cancelled'].map((s) => `<option value="${s}" ${statusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
                     </select>
                   </div>
-                  <button type="button" id="admExportCsv" class="btn-pill btn-brass">Export CSV</button>
+                  <button type="button" id="admExportCsv" class="btn-pill btn-brass adm-btn-lg">Download Excel / CSV List</button>
                 </div>
                 <div style="display:grid;gap:12px;">
                   ${filteredBookings
-                    .map(
-                      (b) => `
+                    .map((b) => {
+                      const payBadge =
+                        b.payment_status === 'PAID'
+                          ? `<span class="adm-pill adm-pill--free">${tAdm.paidOnline}</span>`
+                          : `<span class="adm-pill adm-pill--blocked">${tAdm.payAtResort}</span>`;
+                      const waConfirm = encodeURIComponent(
+                        `Hello ${b.guest_name}, your Luna Park & Resort booking ${b.booking_id} is confirmed! Check-In: ${b.check_in}, Check-Out: ${b.check_out}, Room(s): ${b.assigned_rooms}. Near Auroville & Auro Beach.`
+                      );
+                      return `
                     <div style="padding:16px;border:1px solid var(--hairline-light);border-radius:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">
                       <div>
-                        <div style="font-weight:600;font-size:15px;">${b.booking_id} · ${b.guest_name}</div>
-                        <div style="font-size:13px;color:var(--ink-muted);margin-top:4px;">${b.check_in} → ${b.check_out} · Room(s): ${b.assigned_rooms} · ${b.rental_bike ? 'Rental Bike' : 'No Bike'} · ${formatINR(b.total_amount)} (${b.payment_status})</div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                          <strong style="font-size:15.5px;">${b.booking_id} · ${b.guest_name}</strong>
+                          ${payBadge}
+                          <span class="adm-pill adm-pill--staying">${b.booking_status}</span>
+                        </div>
+                        <div style="font-size:13px;color:var(--ink-muted);margin-top:6px;">${b.check_in} → ${b.check_out} · Room(s): ${b.assigned_rooms} · ${b.rental_bike ? 'Rental Bike' : 'No Bike'} · <strong>${formatINR(b.total_amount)}</strong></div>
                       </div>
                       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <a href="tel:${b.guest_phone}" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;">Call</a>
-                        <a href="https://wa.me/91${String(b.guest_phone).replace(/\D/g, '')}?text=${encodeURIComponent(`Hello ${b.guest_name}, regarding your Luna Park booking ${b.booking_id}.`)}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;">WhatsApp</a>
-                        <button type="button" class="btn-pill btn-outline-light" style="padding:7px 12px;font-size:12px;" data-open-booking="${b.booking_id}">Manage</button>
+                        <a href="tel:${b.guest_phone}" class="btn-pill btn-outline-light" style="padding:9px 14px;font-size:12px;">Call</a>
+                        <a href="https://wa.me/91${String(b.guest_phone).replace(/\D/g, '')}?text=${waConfirm}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="padding:9px 14px;font-size:12px;">WhatsApp Resend</a>
+                        <button type="button" class="btn-pill btn-brass" style="padding:9px 14px;font-size:12px;" data-open-booking="${b.booking_id}">Manage</button>
                       </div>
-                    </div>`
-                    )
+                    </div>`;
+                    })
                     .join('')}
                 </div>
               </div>`
                 : activeTab === 'rooms'
                 ? `
               <div class="summary-card" style="position:static;">
-                <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0 0 16px;">11-Room Inventory (Rooms 101–111)</h2>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
+                  <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0;">11-Room Inventory (Rooms 101–111)</h2>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <input type="number" id="bulkRoomRateInput" value="${data.rooms[0]?.rate || 3800}" style="width:130px;padding:10px 12px;border-radius:10px;border:1px solid var(--hairline-light);" />
+                    <button type="button" id="bulkRoomRateBtn" class="btn-pill btn-brass adm-btn-lg">Set Price for All 11 Rooms</button>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">
                   ${data.rooms
-                    .map(
-                      (r) => `
+                    .map((r) => {
+                      const pillCls = r.status === 'available' ? 'adm-pill--free' : 'adm-pill--blocked';
+                      const pillTxt = r.status === 'available' ? tAdm.free : tAdm.blocked;
+                      return `
                     <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:14px;">
-                      <div style="font-weight:600;margin-bottom:8px;">Room ${r.room_number}</div>
-                      <select data-rstatus="${r.room_number}" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--hairline-light);margin-bottom:8px;">
-                        <option value="available" ${r.status === 'available' ? 'selected' : ''}>Available</option>
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <strong>Room ${r.room_number}</strong>
+                        <span class="adm-pill ${pillCls}">${pillTxt}</span>
+                      </div>
+                      <select data-rstatus="${r.room_number}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--hairline-light);margin-bottom:8px;">
+                        <option value="available" ${r.status === 'available' ? 'selected' : ''}>Free (Available Online)</option>
                         <option value="blocked" ${r.status === 'blocked' ? 'selected' : ''}>Blocked / Maintenance</option>
                         <option value="sold_out" ${r.status === 'sold_out' ? 'selected' : ''}>Sold Out</option>
                       </select>
                       <div style="display:flex;gap:6px;">
-                        <input type="number" data-rrate="${r.room_number}" value="${r.rate}" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--hairline-light);" />
-                        <button type="button" data-rsave="${r.room_number}" class="btn-pill btn-brass" style="padding:8px 12px;font-size:12px;">Save</button>
+                        <input type="number" data-rrate="${r.room_number}" value="${r.rate}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--hairline-light);" />
+                        <button type="button" data-rsave="${r.room_number}" class="btn-pill btn-brass" style="padding:10px 14px;font-size:12.5px;">Save</button>
                       </div>
-                    </div>`
-                    )
+                    </div>`;
+                    })
                     .join('')}
                 </div>
               </div>`
                 : `
               <div class="summary-card" style="position:static;">
-                <h2 style="font-family:var(--font-display);font-size:1.7rem;margin:0 0 14px;">Direct-Booking &amp; Promo Controls</h2>
-                <div class="light-field" style="margin-bottom:14px;">
-                  <label>Rental Bike Daily Rate (INR)</label>
-                  <input type="number" id="admBikeRate" value="${data.settings.bikeRate}" />
+                <h2 style="font-family:var(--font-display);font-size:1.8rem;margin:0 0 6px;">Website Content &amp; Photos (No-Code Control)</h2>
+                <p style="font-size:13.5px;color:var(--ink-muted);margin:0 0 20px;">Changes saved here publish directly to the live Luna Park &amp; Resort website via Cloudflare D1.</p>
+
+                <div class="web-editor-grid" style="margin-bottom:22px;">
+                  <div class="light-field"><label>Hero Headline (HTML allowed)</label><input type="text" id="weHeroTitle" value="${String(set.heroTitle || 'Where Peace Meets <em>Comfort</em>').replace(/"/g, '&quot;')}" /></div>
+                  <div class="light-field"><label>Hero Subheadline</label><input type="text" id="weHeroSub" value="${String(set.heroSub || '').replace(/"/g, '&quot;')}" /></div>
+                  <div class="light-field"><label>Check-In Time</label><input type="text" id="weCheckIn" value="${set.checkInTime || '2:00 PM'}" /></div>
+                  <div class="light-field"><label>Check-Out Time</label><input type="text" id="weCheckOut" value="${set.checkOutTime || '11:00 AM'}" /></div>
+                  <div class="light-field"><label>Rental Bike Daily Rate (INR)</label><input type="number" id="admBikeRate" value="${set.bikeRate || 500}" /></div>
+                  <div class="light-field"><label>GST % (Toggle Enabled)</label>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      <input type="checkbox" id="weGstEnabled" ${set.gstEnabled !== false ? 'checked' : ''} style="width:20px;height:20px;" />
+                      <input type="number" id="weGstRate" value="${set.gstRate ?? 18}" style="width:90px;" />
+                    </div>
+                  </div>
                 </div>
-                <div class="light-field" style="margin-bottom:14px;">
+
+                <div class="web-editor-grid" style="margin-bottom:22px;">
+                  <div class="light-field"><label>Phone 1</label><input type="tel" id="wePhone1" value="${phones[0] || '9790718207'}" /></div>
+                  <div class="light-field"><label>Phone 2</label><input type="tel" id="wePhone2" value="${phones[1] || '7358281898'}" /></div>
+                  <div class="light-field"><label>Phone 3</label><input type="tel" id="wePhone3" value="${phones[2] || '7338967338'}" /></div>
+                  <div class="light-field"><label>Primary WhatsApp Receiver</label>
+                    <select id="weWaPhone">
+                      ${phones.map((p) => `<option value="${p}" ${set.whatsappPhone === p ? 'selected' : ''}>${p}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="web-editor-grid" style="margin-bottom:22px;">
+                  <div class="light-field"><label>Outdoor Dining Note</label><textarea id="weDiningNote" rows="2">${set.diningNote || ''}</textarea></div>
+                  <div class="light-field"><label>Rental Bike Note</label><textarea id="weBikeNote" rows="2">${set.bikeNote || ''}</textarea></div>
+                  <div class="light-field"><label>Room Description</label><textarea id="weRoomDesc" rows="2">${set.roomDescription || ''}</textarea></div>
+                </div>
+
+                <h3 style="font-family:var(--font-display);font-size:1.45rem;margin:0 0 12px;">Photo &amp; Gallery Manager (Upload or Paste URL)</h3>
+                <div class="web-editor-grid" style="margin-bottom:22px;">
+                  ${[
+                    ['hero', 'Hero Banner Photo'],
+                    ['pool', 'Swimming Pool Photo'],
+                    ['dining', 'Outdoor Dining Photo'],
+                    ['room', 'Vintage Room Photo'],
+                  ]
+                    .map(
+                      ([key, label]) => `
+                    <div class="photo-editor-card">
+                      <strong style="font-size:13px;">${label}</strong>
+                      <img src="${photos[key] || '/assets/real-hero.jpg'}" id="prev_${key}" alt="${label}" />
+                      <input type="text" id="url_${key}" value="${photos[key] || ''}" placeholder="Paste image URL" style="padding:8px 10px;border-radius:8px;border:1px solid var(--hairline-light);font-size:12px;" />
+                      <input type="file" accept="image/*" data-upload-photo="${key}" style="font-size:12px;" />
+                    </div>`
+                    )
+                    .join('')}
+                </div>
+
+                <div class="light-field" style="margin-bottom:18px;">
                   <label>Active Promo Codes</label>
                   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                    ${data.settings.promos
+                    ${(set.promos || [])
                       .map(
                         (p, idx) => `
                       <span class="page-hero-chip" style="color:var(--ink);border-color:var(--hairline-light);background:var(--sandstone);">
@@ -2493,19 +2822,49 @@ async function renderAdmin() {
                       .join('')}
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input type="text" id="newPromoCode" placeholder="Code (e.g. AURO15)" style="padding:8px 12px;border-radius:8px;border:1px solid var(--hairline-light);" />
-                    <input type="number" id="newPromoPct" placeholder="% Off" value="10" style="width:90px;padding:8px 12px;border-radius:8px;border:1px solid var(--hairline-light);" />
-                    <button type="button" id="addPromoBtn" class="btn-pill btn-outline-light" style="padding:8px 14px;font-size:12px;">Add Promo</button>
+                    <input type="text" id="newPromoCode" placeholder="Code (e.g. AURO15)" style="padding:10px 12px;border-radius:10px;border:1px solid var(--hairline-light);" />
+                    <input type="number" id="newPromoPct" placeholder="% Off" value="10" style="width:90px;padding:10px 12px;border-radius:10px;border:1px solid var(--hairline-light);" />
+                    <button type="button" id="addPromoBtn" class="btn-pill btn-outline-light" style="padding:10px 16px;font-size:12.5px;">Add Promo</button>
                   </div>
                 </div>
-                <button type="button" id="admSaveSettings" class="btn-pill btn-brass">Save Settings</button>
+
+                <button type="button" id="admSaveSettings" class="btn-pill btn-brass adm-btn-lg" style="width:100%;">${tAdm.savePublish}</button>
               </div>`
             }
           </main>
         </div>
 
-        <footer class="admin-footer">Luna Park &amp; Resort · Internal Front-Desk Console · v1.0</footer>
+        <footer class="admin-footer">Luna Park &amp; Resort · Internal Front-Desk Console · v2.0</footer>
       </div>
+
+      ${
+        showHelpDrawer
+          ? `
+        <div class="admin-drawer-backdrop" id="admHelpBg">
+          <div class="admin-drawer-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <h3 style="font-family:var(--font-display);font-size:1.6rem;margin:0;">Reception Guide &amp; Support</h3>
+              <button type="button" id="closeHelpBtn" class="btn-pill btn-outline-light" style="padding:6px 12px;">✕</button>
+            </div>
+            <div style="display:grid;gap:14px;font-size:14px;line-height:1.6;">
+              <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:12px;">
+                <strong>1. Record a Phone / Walk-In Booking</strong><br/>
+                Click <em>+ Add Phone / Walk-In Booking</em> (or tap any empty date cell in the Calendar), enter guest name, phone, and dates, then tap <strong>Confirm Room Block</strong>. Online availability updates automatically.
+              </div>
+              <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:12px;">
+                <strong>2. Block Rooms or Change Prices</strong><br/>
+                Open <em>11 Rooms &amp; Tariffs</em> to change all 11 room prices at once, or mark a specific room (101–111) as <strong>Blocked</strong>.
+              </div>
+              <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:12px;">
+                <strong>3. Update Website Photos &amp; Text</strong><br/>
+                Open <em>Website Content &amp; Photos</em>, edit headlines, phone numbers, or upload a new photo, and tap <strong>Save &amp; Publish to Website</strong>.
+              </div>
+              <a href="https://wa.me/919790718207?text=Hello%20Support%2C%20I%20need%20help%20with%20the%20Luna%20Park%20Admin%20Console." target="_blank" rel="noopener noreferrer" class="btn-pill btn-brass adm-btn-lg" style="width:100%;">Message Developer Support</a>
+            </div>
+          </div>
+        </div>`
+          : ''
+      }
 
       ${
         selectedBooking
@@ -2532,7 +2891,7 @@ async function renderAdmin() {
               <label>Front-Desk Notes</label>
               <textarea id="drwNotes" rows="3">${selectedBooking.notes || ''}</textarea>
             </div>
-            <button type="button" id="saveDrawerBtn" class="btn-pill btn-brass" style="width:100%;">Save Changes</button>
+            <button type="button" id="saveDrawerBtn" class="btn-pill btn-brass adm-btn-lg" style="width:100%;">Save Changes</button>
           </div>
         </div>`
           : ''
@@ -2553,7 +2912,7 @@ async function renderAdmin() {
               <div class="light-field"><label>Check-In</label><input type="date" id="blkIn" value="${blockDraft.checkIn}" required /></div>
               <div class="light-field"><label>Check-Out</label><input type="date" id="blkOut" value="${blockDraft.checkOut}" required /></div>
               <div class="light-field"><label>Room #</label><input type="text" id="blkRoom" value="${blockDraft.room}" required /></div>
-              <button type="submit" class="btn-pill btn-brass" style="width:100%;">Confirm Room Block</button>
+              <button type="submit" class="btn-pill btn-brass adm-btn-lg" style="width:100%;">Confirm Room Block</button>
             </form>
           </div>
         </div>`
@@ -2561,6 +2920,13 @@ async function renderAdmin() {
       }
     `;
 
+    appRoot.querySelectorAll('[data-admlang]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        adminLang = btn.dataset.admlang;
+        localStorage.setItem('luna_admin_lang', adminLang);
+        renderShell();
+      })
+    );
     appRoot.querySelectorAll('[data-atab]').forEach((btn) =>
       btn.addEventListener('click', () => {
         activeTab = btn.dataset.atab;
@@ -2568,22 +2934,52 @@ async function renderAdmin() {
         renderShell();
       })
     );
-    document.getElementById('admMobNavBtn')?.addEventListener('click', () => {
-      sidebarOpen = !sidebarOpen;
-      renderShell();
-    });
-    document.getElementById('admThemeBtn')?.addEventListener('click', () => {
-      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
-      renderShell();
-    });
+    document.getElementById('admMobNavBtn')?.addEventListener('click', () => { sidebarOpen = !sidebarOpen; renderShell(); });
+    document.getElementById('admHelpBtn')?.addEventListener('click', () => { showHelpDrawer = true; renderShell(); });
+    document.getElementById('closeHelpBtn')?.addEventListener('click', () => { showHelpDrawer = false; renderShell(); });
+    document.getElementById('admThemeBtn')?.addEventListener('click', () => { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); renderShell(); });
     document.getElementById('adminLogoutBtn')?.addEventListener('click', async () => {
       sessionStorage.removeItem('luna_demo_admin');
       try { await fetch('/api/admin/logout', { method: 'POST' }); } catch {}
       renderAdmin();
     });
+    document.getElementById('qaWalkInBtn')?.addEventListener('click', () => {
+      blockDraft = { room: '101', checkIn: todayIso, checkOut: isoDate(addDays(new Date(), 1)) };
+      renderShell();
+    });
+    document.getElementById('qaBlockBtn')?.addEventListener('click', () => {
+      blockDraft = { room: '104', checkIn: todayIso, checkOut: isoDate(addDays(new Date(), 1)) };
+      renderShell();
+    });
+    document.getElementById('qaPriceBtn')?.addEventListener('click', () => { activeTab = 'rooms'; renderShell(); });
+    appRoot.querySelectorAll('[data-quick-checkin]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const b = data.bookings.find((x) => x.booking_id === btn.dataset.quickCheckin);
+        if (!b) return;
+        b.booking_status = 'Checked-In';
+        if (!isStaticFallback) {
+          await fetch('/api/admin/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ booking_id: b.booking_id, booking_status: 'Checked-In' }) });
+        }
+        showToast('Checked In', `${b.guest_name} is now Checked-In.`);
+        renderShell();
+      })
+    );
+    appRoot.querySelectorAll('[data-quick-checkout]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const b = data.bookings.find((x) => x.booking_id === btn.dataset.quickCheckout);
+        if (!b) return;
+        b.booking_status = 'Checked-Out';
+        if (!isStaticFallback) {
+          await fetch('/api/admin/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ booking_id: b.booking_id, booking_status: 'Checked-Out' }) });
+        }
+        showToast('Checked Out', `Room ${b.assigned_rooms} is now free.`);
+        renderShell();
+      })
+    );
     document.getElementById('calPrev')?.addEventListener('click', () => { calStart = addDays(calStart, -7); renderShell(); });
     document.getElementById('calNext')?.addEventListener('click', () => { calStart = addDays(calStart, 7); renderShell(); });
     document.getElementById('calToday')?.addEventListener('click', () => { calStart = new Date(); calStart.setHours(0, 0, 0, 0); renderShell(); });
+    document.getElementById('calToggleMode')?.addEventListener('click', () => { calViewMode = calViewMode === 'grid' ? 'list' : 'grid'; renderShell(); });
     document.getElementById('calJump')?.addEventListener('change', (e) => {
       if (e.target.value) { calStart = new Date(`${e.target.value}T00:00:00`); renderShell(); }
     });
@@ -2603,9 +2999,13 @@ async function renderAdmin() {
     );
     document.getElementById('closeDrawerBtn')?.addEventListener('click', () => { selectedBooking = null; renderShell(); });
     document.getElementById('saveDrawerBtn')?.addEventListener('click', async () => {
+      const nextStatus = document.getElementById('drwStatus').value;
+      if (nextStatus === 'Cancelled' && !window.confirm(`Cancel booking ${selectedBooking.booking_id} for ${selectedBooking.guest_name}?`)) {
+        return;
+      }
       const patch = {
         booking_id: selectedBooking.booking_id,
-        booking_status: document.getElementById('drwStatus').value,
+        booking_status: nextStatus,
         assigned_rooms: document.getElementById('drwRooms').value,
         notes: document.getElementById('drwNotes').value,
       };
@@ -2637,6 +3037,9 @@ async function renderAdmin() {
       showToast('Room Blocked', `Room ${payload.assigned_rooms} blocked.`);
       renderShell();
     });
+    appRoot.querySelectorAll('[data-preset]').forEach((btn) =>
+      btn.addEventListener('click', () => { datePreset = btn.dataset.preset; renderShell(); })
+    );
     document.getElementById('admSearch')?.addEventListener('input', (e) => { searchQ = e.target.value; renderShell(); });
     document.getElementById('admFilter')?.addEventListener('change', (e) => { statusFilter = e.target.value; renderShell(); });
     document.getElementById('admExportCsv')?.addEventListener('click', () => {
@@ -2647,17 +3050,44 @@ async function renderAdmin() {
       a.download = 'luna-park-bookings.csv';
       a.click();
     });
+    document.getElementById('bulkRoomRateBtn')?.addEventListener('click', async () => {
+      const rate = Math.max(500, Number(document.getElementById('bulkRoomRateInput').value) || 3800);
+      if (!window.confirm(`Set nightly price to ${formatINR(rate)} for all 11 rooms (101–111)?`)) return;
+      data.rooms.forEach((r) => { r.rate = rate; });
+      if (!isStaticFallback) {
+        await fetch('/api/admin/rooms/bulk-rate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rate }) });
+      }
+      await syncLiveInventory();
+      showToast('All 11 Rooms Updated', `Nightly tariff set to ${formatINR(rate)}.`);
+      renderShell();
+    });
     appRoot.querySelectorAll('[data-rsave]').forEach((btn) =>
       btn.addEventListener('click', async () => {
         const num = Number(btn.dataset.rsave);
         const status = appRoot.querySelector(`[data-rstatus="${num}"]`).value;
         const rate = Number(appRoot.querySelector(`[data-rrate="${num}"]`).value);
+        if (status !== 'available' && !window.confirm(`Mark Room ${num} as ${status}? Guests will not be able to book it online.`)) {
+          return;
+        }
         const rm = data.rooms.find((r) => r.room_number === num);
         if (rm) { rm.status = status; rm.rate = rate; }
         if (!isStaticFallback) {
           await fetch('/api/admin/rooms', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_number: num, status, rate }) });
         }
+        await syncLiveInventory();
         showToast('Room Updated', `Room ${num} (${status}) · ${formatINR(rate)}`);
+        renderShell();
+      })
+    );
+    appRoot.querySelectorAll('[data-upload-photo]').forEach((inp) =>
+      inp.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const key = inp.dataset.uploadPhoto;
+        const compressed = await compressImage(file);
+        document.getElementById(`url_${key}`).value = compressed;
+        document.getElementById(`prev_${key}`).src = compressed;
+        showToast('Photo Ready', 'Click "Save & Publish to Website" to apply.');
       })
     );
     appRoot.querySelectorAll('[data-del-promo]').forEach((btn) =>
@@ -2666,14 +3096,41 @@ async function renderAdmin() {
     document.getElementById('addPromoBtn')?.addEventListener('click', () => {
       const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
       const pct = Number(document.getElementById('newPromoPct').value) || 10;
-      if (code) { data.settings.promos.push({ code, discountPct: pct, active: true }); renderShell(); }
+      if (code) { data.settings.promos = data.settings.promos || []; data.settings.promos.push({ code, discountPct: pct, active: true }); renderShell(); }
     });
     document.getElementById('admSaveSettings')?.addEventListener('click', async () => {
-      data.settings.bikeRate = Number(document.getElementById('admBikeRate').value) || 500;
+      const nextSettings = {
+        ...data.settings,
+        bikeRate: Number(document.getElementById('admBikeRate').value) || 500,
+        gstEnabled: document.getElementById('weGstEnabled').checked,
+        gstRate: Number(document.getElementById('weGstRate').value) || 18,
+        heroTitle: document.getElementById('weHeroTitle').value,
+        heroSub: document.getElementById('weHeroSub').value,
+        checkInTime: document.getElementById('weCheckIn').value,
+        checkOutTime: document.getElementById('weCheckOut').value,
+        diningNote: document.getElementById('weDiningNote').value,
+        bikeNote: document.getElementById('weBikeNote').value,
+        roomDescription: document.getElementById('weRoomDesc').value,
+        phones: [
+          document.getElementById('wePhone1').value.trim(),
+          document.getElementById('wePhone2').value.trim(),
+          document.getElementById('wePhone3').value.trim(),
+        ].filter(Boolean),
+        whatsappPhone: document.getElementById('weWaPhone').value,
+        photos: {
+          hero: document.getElementById('url_hero').value.trim() || '/assets/real-hero.jpg',
+          pool: document.getElementById('url_pool').value.trim() || '/assets/real-pool.jpg',
+          dining: document.getElementById('url_dining').value.trim() || '/assets/real-dining-1.jpg',
+          room: document.getElementById('url_room').value.trim() || '/assets/real-room-1.jpg',
+          colonnade: photos.colonnade || '/assets/real-colonnade.jpg',
+        },
+      };
+      data.settings = nextSettings;
       if (!isStaticFallback) {
-        await fetch('/api/admin/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data.settings) });
+        await fetch('/api/admin/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextSettings) });
       }
-      showToast('Settings Saved', 'Direct-booking controls updated.');
+      await syncLiveInventory();
+      showToast('Published to Website', 'All website content & photos saved to D1.');
     });
   };
 

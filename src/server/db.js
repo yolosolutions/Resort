@@ -69,8 +69,26 @@ const DEFAULT_BOOKINGS = [
 
 const DEFAULT_SETTINGS = {
   bikeRate: 500,
+  gstEnabled: true,
+  gstRate: 18,
   noticeBanner: 'Boutique Sanctuary: Only 11 Rooms Available Near Auroville & Auro Beach',
   noticeEnabled: true,
+  phones: ['9790718207', '7358281898', '7338967338'],
+  whatsappPhone: '9790718207',
+  heroTitle: 'Where Peace Meets <em>Comfort</em>',
+  heroSub: 'Stay. Relax. Reconnect. Near Auroville & Auro Beach, Pondicherry — 11 vintage-charm rooms, clean swimming pool, 1 outdoor dining space & rental bikes.',
+  checkInTime: '2:00 PM',
+  checkOutTime: '11:00 AM',
+  diningNote: '1 Open-Air Outdoor Dining Space (remaining property areas given up).',
+  bikeNote: 'Rental bikes available on-site/nearby for exploring Auroville, Auro Beach & White Town.',
+  roomDescription: 'Neat, spacious vintage-charm room near Auroville and Auro Beach, with complimentary bottled water, breakfast, and clean swimming pool access.',
+  photos: {
+    hero: '/assets/real-hero.jpg',
+    pool: '/assets/real-pool.jpg',
+    dining: '/assets/real-dining-1.jpg',
+    room: '/assets/real-room-1.jpg',
+    colonnade: '/assets/real-colonnade.jpg',
+  },
   promos: [
     { code: 'WEEKEND10', discountPct: 10, active: true },
     { code: 'FAMILYSTAY', discountPct: 15, active: true },
@@ -231,7 +249,8 @@ export async function getPublicInventory(env) {
     baseRate: activeRate,
     bikeRate: state.settings.bikeRate,
     noticeBanner: state.settings.noticeEnabled ? state.settings.noticeBanner : '',
-    promos: state.settings.promos.filter((p) => p.active),
+    promos: (state.settings.promos || []).filter((p) => p.active !== false),
+    siteSettings: { ...DEFAULT_SETTINGS, ...state.settings },
     rooms: state.rooms.map((r) => ({
       room_number: r.room_number,
       status: r.status,
@@ -248,6 +267,21 @@ export async function getPublicInventory(env) {
           .filter(Boolean),
       })),
   };
+}
+
+export async function bulkUpdateRoomRates(env, rate) {
+  const safeRate = Math.max(500, Number(rate) || 3800);
+  const now = new Date().toISOString();
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    await env.DB.prepare('UPDATE rooms SET rate = ?, updated_at = ?').bind(safeRate, now).run();
+    const res = await env.DB.prepare('SELECT * FROM rooms ORDER BY room_number ASC').all();
+    return res.results || [];
+  }
+  const state = await readState(env);
+  state.rooms = state.rooms.map((r) => ({ ...r, rate: safeRate, updated_at: now }));
+  await writeState(env, state);
+  return state.rooms;
 }
 
 export async function getAdminOverview(env) {

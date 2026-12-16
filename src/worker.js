@@ -2,6 +2,7 @@ import {
   getPublicInventory,
   getAdminOverview,
   updateRoom,
+  bulkUpdateRoomRates,
   upsertBooking,
   updateBookingById,
   updateSettings,
@@ -549,6 +550,12 @@ export default {
 
       if (url.pathname === '/api/admin/overview' && request.method === 'GET') {
         return json(await getAdminOverview(env));
+      }
+
+      if (url.pathname === '/api/admin/rooms/bulk-rate' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const rooms = await bulkUpdateRoomRates(env, body.rate);
+        return json({ rooms });
       }
 
       if (url.pathname === '/api/admin/rooms' && request.method === 'PATCH') {

@@ -3632,3 +3632,177 @@ body.is-admin-route .scroll-rail {
     grid-template-columns: 1fr;
   }
 }
+
+/* ADMIN DARK MODE OVERRIDES */
+html[data-theme="dark"] .admin-login-wrap,
+html[data-theme="dark"] .admin-shell {
+  background: #0b1120;
+  color: #f7f3eb;
+}
+
+html[data-theme="dark"] .admin-sidebar,
+html[data-theme="dark"] .admin-kpi-card,
+html[data-theme="dark"] .admin-main .summary-card,
+html[data-theme="dark"] .admin-login-wrap .summary-card,
+html[data-theme="dark"] .pms-calendar-wrap,
+html[data-theme="dark"] .pms-table th.pms-room-col,
+html[data-theme="dark"] .pms-table td.pms-room-col,
+html[data-theme="dark"] .admin-footer,
+html[data-theme="dark"] .admin-drawer-panel {
+  background: #141c2e;
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.14);
+}
+
+html[data-theme="dark"] .admin-nav-btn {
+  color: #f7f3eb;
+}
+
+html[data-theme="dark"] .admin-nav-btn.is-active {
+  background: var(--brass);
+  color: #0b1120;
+}
+
+html[data-theme="dark"] .admin-kpi-card strong,
+html[data-theme="dark"] .pms-table th,
+html[data-theme="dark"] .pms-table td {
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.12);
+}
+
+html[data-theme="dark"] .pms-table th.is-today {
+  background: rgba(201, 166, 107, 0.24);
+  color: #f7f3eb;
+}
+
+html[data-theme="dark"] .pms-table th.is-weekend {
+  background: rgba(247, 243, 235, 0.06);
+}
+
+html[data-theme="dark"] .admin-shell .btn-outline-light {
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.26);
+}
+
+html[data-theme="dark"] .admin-shell input,
+html[data-theme="dark"] .admin-shell select,
+html[data-theme="dark"] .admin-shell textarea,
+html[data-theme="dark"] .admin-login-wrap input {
+  background: #0b1120;
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.22);
+}
+
+html[data-theme="dark"] .admin-shell input[type="date"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .admin-kpi-card span,
+html[data-theme="dark"] .pms-legend {
+  color: rgba(247, 243, 235, 0.72);
+}
+
+html[data-theme="dark"] .pms-cell-empty:hover {
+  background: rgba(201, 166, 107, 0.22);
+  color: #f7f3eb;
+}
+
+/* UPGRADED OWNER-FRIENDLY ADMIN CONTROLS */
+.adm-btn-lg {
+  min-height: 48px;
+  padding: 12px 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.today-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.today-card {
+  background: var(--ivory);
+  border: 1px solid var(--hairline-light);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.today-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.today-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(23, 26, 33, 0.04);
+  font-size: 13px;
+}
+
+.adm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.adm-pill--free { background: rgba(20, 83, 59, 0.14); color: #14533b; }
+.adm-pill--staying { background: rgba(176, 137, 70, 0.22); color: #8a6421; }
+.adm-pill--blocked { background: rgba(181, 91, 65, 0.18); color: #a1442a; }
+
+.web-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.photo-editor-card {
+  border: 1px solid var(--hairline-light);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.photo-editor-card img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+html[data-theme="dark"] .today-card,
+html[data-theme="dark"] .photo-editor-card {
+  background: #141c2e;
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.14);
+}
+
+html[data-theme="dark"] .today-row {
+  background: rgba(247, 243, 235, 0.06);
+}
+
+html[data-theme="dark"] .adm-pill--free { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+html[data-theme="dark"] .adm-pill--staying { background: rgba(201, 166, 107, 0.24); color: #e7d4b3; }
+html[data-theme="dark"] .adm-pill--blocked { background: rgba(248, 113, 113, 0.2); color: #fca5a5; }
+
+@media (max-width: 960px) {
+  .today-strip {
+    grid-template-columns: 1fr;
+  }
+}
