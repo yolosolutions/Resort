@@ -3944,3 +3944,263 @@ html[data-theme="dark"] .amenity-list li {
 html[data-theme="dark"] .addon-item small {
   color: rgba(247, 243, 235, 0.72);
 }
+
+/* THREE.JS 3D HERO BACKDROP & 3D SANCTUARY EXPLORER */
+.hero-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.sanctuary-3d-card {
+  margin-top: 28px;
+  border-radius: 24px;
+  border: 1px solid var(--hairline-light);
+  background: var(--ivory);
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+}
+
+.sanctuary-3d-stage {
+  position: relative;
+  min-height: 320px;
+  background: radial-gradient(circle at 50% 35%, rgba(201, 166, 107, 0.2), #0b1120 82%);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.sanctuary-3d-stage:active {
+  cursor: grabbing;
+}
+
+.sanctuary-3d-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sanctuary-3d-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 166, 107, 0.65);
+  background: rgba(11, 17, 32, 0.86);
+  color: #f7f3eb;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.sanctuary-3d-pin[aria-pressed="true"] {
+  background: var(--brass);
+  color: #0b1120;
+}
+
+.sanctuary-3d-info {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+html[data-theme="dark"] .sanctuary-3d-card {
+  background: #141c2e;
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.14);
+}
+
+@media (max-width: 900px) {
+  .sanctuary-3d-card {
+    grid-template-columns: 1fr;
+  }
+  .sanctuary-3d-stage {
+    min-height: 270px;
+  }
+}
+
+html[data-theme="dark"] .explorer-panel .btn-outline-light {
+  color: #f7f3eb;
+  border-color: rgba(247, 243, 235, 0.28);
+}
+
+/* SUBTLE HERO AMBIENT FIREFLIES & ARCHITECTURAL BLUEPRINT MAP */
+.hero-ambient-fireflies {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 18% 28%, rgba(231, 212, 179, 0.55), transparent),
+    radial-gradient(2.5px 2.5px at 74% 22%, rgba(201, 166, 107, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 42% 64%, rgba(247, 243, 235, 0.45), transparent),
+    radial-gradient(2px 2px at 84% 58%, rgba(201, 166, 107, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 26% 76%, rgba(231, 212, 179, 0.45), transparent),
+    radial-gradient(420px 320px at 80% 25%, rgba(201, 166, 107, 0.14), transparent 70%);
+  animation: lunaDustDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes lunaDustDrift {
+  0% { opacity: 0.55; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0.9; transform: translate3d(0, -8px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ambient-fireflies { animation: none; }
+}
+
+.sanctuary-3d-card {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  max-width: 100%;
+}
+
+.sanctuary-3d-card > * {
+  min-width: 0;
+}
+
+.sanctuary-blueprint-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  display: block;
+}
+
+.sanctuary-3d-stage {
+  aspect-ratio: 560 / 320;
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .sanctuary-3d-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sanctuary-3d-pin {
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+}
+
+.sanctuary-blueprint-svg {
+  min-height: 0;
+  height: 100%;
+}
+
+/* MOTIONSITES ATMOSPHERIC BACKGROUNDS & TACTILE MICRO-INTERACTIONS */
+@keyframes heroKenBurns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.06) translate3d(-1%, -1%, 0); }
+}
+
+.hero-media img {
+  animation: heroKenBurns 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.hero-caustic-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 24% at 62% 76%, rgba(111, 211, 214, 0.14), transparent 70%);
+  mix-blend-mode: screen;
+  animation: lunaDustDrift 11s ease-in-out infinite alternate;
+}
+
+.hero-particles-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+@keyframes ambientMeshBreath {
+  0% { opacity: 0.45; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0.8; transform: translate3d(1.5%, -1.5%, 0) scale(1.04); }
+}
+
+.section-sand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 480px at 88% 18%, rgba(201, 166, 107, 0.08), transparent 70%);
+  animation: ambientMeshBreath 16s ease-in-out infinite alternate;
+}
+
+.section-sand > .container {
+  position: relative;
+  z-index: 1;
+}
+
+/* Specular Light-Sheen Sweep & Tactile Press on Primary CTAs */
+.btn-brass {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.25s ease;
+}
+
+.btn-brass::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-brass:hover::after {
+  left: 140%;
+}
+
+.btn-brass:active {
+  transform: scale(0.97);
+}
+
+/* Smooth Image Zoom & Brass Border Glow on Cards */
+.suite-card,
+.quote-card,
+.exp-card,
+.gallery-tile {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, box-shadow 0.32s ease;
+}
+
+.suite-card:hover,
+.quote-card:hover,
+.exp-card:hover {
+  border-color: rgba(201, 166, 107, 0.55);
+  box-shadow: 0 20px 44px rgba(11, 17, 32, 0.12);
+}
+
+.suite-card:hover .suite-media img,
+.exp-card:hover .exp-media img,
+.gallery-tile:hover img {
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media img,
+  .hero-caustic-shimmer,
+  .section-sand::after {
+    animation: none !important;
+  }
+  .btn-brass::after {
+    display: none;
+  }
+}

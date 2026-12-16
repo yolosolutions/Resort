@@ -1,12 +1,19 @@
 import {
   getPublicInventory,
+  getSyncState,
   getAdminOverview,
   updateRoom,
   bulkUpdateRoomRates,
   upsertBooking,
   updateBookingById,
+  checkInBooking,
+  addExtraCharges,
+  recordPayment,
+  settleAndCloseBooking,
+  updateGuest,
   updateSettings,
 } from './server/db.js';
+import { dispatchLifecycleNotifications, sendChannelNotification } from './server/notifications.js';
 
 const SUITES = {
   'vintage-room': { name: 'Luna Park Vintage Room', rate: 3800 },
@@ -258,11 +265,12 @@ async function handleVerifyOrder(request, env) {
     };
     await putOrder(env, updated);
     if (updated.order_status === 'PAID' && updated.booking_id) {
-      await upsertBooking(env, {
+      const saved = await upsertBooking(env, {
         booking_id: updated.booking_id,
         order_id: updated.order_id,
         guest_name: updated.customer?.name || 'Online Guest',
         guest_email: updated.customer?.email || '',
+        email: updated.customer?.email || '',
         guest_phone: updated.customer?.phone || '',
         check_in: updated.checkIn,
         check_out: updated.checkOut,
@@ -270,10 +278,13 @@ async function handleVerifyOrder(request, env) {
         assigned_rooms: updated.assigned_rooms || '101',
         rental_bike: updated.rental_bike ? 1 : 0,
         total_amount: updated.order_amount,
+        amount_paid: updated.order_amount,
         payment_status: 'PAID',
+        payment_method: 'Cashfree',
         booking_status: 'Confirmed',
         notes: 'Confirmed via Cashfree PG',
       });
+      await dispatchLifecycleNotifications(env, 'BOOKING_CONFIRMED', saved);
     }
 
     return json({
@@ -298,11 +309,12 @@ async function handleVerifyOrder(request, env) {
   };
   await putOrder(env, updated);
   if (status === 'PAID' && updated.booking_id) {
-    await upsertBooking(env, {
+    const saved = await upsertBooking(env, {
       booking_id: updated.booking_id,
       order_id: updated.order_id,
       guest_name: updated.customer?.name || 'Online Guest',
       guest_email: updated.customer?.email || '',
+      email: updated.customer?.email || '',
       guest_phone: updated.customer?.phone || '',
       check_in: updated.checkIn,
       check_out: updated.checkOut,
@@ -310,10 +322,13 @@ async function handleVerifyOrder(request, env) {
       assigned_rooms: updated.assigned_rooms || '101',
       rental_bike: updated.rental_bike ? 1 : 0,
       total_amount: updated.order_amount,
+      amount_paid: updated.order_amount,
       payment_status: 'PAID',
+      payment_method: 'Cashfree',
       booking_status: 'Confirmed',
       notes: 'Confirmed via Cashfree Sandbox Demo',
     });
+    await dispatchLifecycleNotifications(env, 'BOOKING_CONFIRMED', saved);
   }
 
   return json({
@@ -504,6 +519,10 @@ export default {
       return json(await getPublicInventory(env));
     }
 
+    if (url.pathname === '/api/sync' && request.method === 'GET') {
+      return json(await getSyncState(env));
+    }
+
     if (url.pathname === '/api/admin/login' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const expected = env?.ADMIN_PASSWORD || 'lunapark2026';
@@ -580,12 +599,61 @@ export default {
           rental_bike: body.rental_bike ? 1 : 0,
           promo_code: '',
           total_amount: Number(body.total_amount) || 3800,
-          payment_status: 'WALK_IN',
+          amount_paid: Number(body.amount_paid) || 0,
+          payment_status: Number(body.amount_paid) >= (Number(body.total_amount) || 3800) ? 'PAID' : (Number(body.amount_paid) > 0 ? 'PARTIAL' : 'PENDING'),
+          payment_method: body.payment_method || 'UPI',
           booking_status: 'Walk-In Block',
           notes: body.notes || 'Blocked via Front Desk',
         };
-        await upsertBooking(env, booking);
-        return json({ booking }, 201);
+        const saved = await upsertBooking(env, booking);
+        await dispatchLifecycleNotifications(env, 'BOOKING_CONFIRMED', saved);
+        return json({ booking: saved }, 201);
+      }
+
+      const bActionMatch = url.pathname.match(/^\/api\/admin\/bookings\/([^/]+)\/(checkin|charge|payment|close)$/);
+      if (bActionMatch && request.method === 'POST') {
+        const bookingId = decodeURIComponent(bActionMatch[1]);
+        const action = bActionMatch[2];
+        const body = await request.json().catch(() => ({}));
+        if (action === 'checkin') {
+          const updated = await checkInBooking(env, bookingId, body);
+          if (!updated) return json({ error: 'Booking not found' }, 404);
+          await dispatchLifecycleNotifications(env, 'CHECKED_IN', updated);
+          return json({ booking: updated });
+        }
+        if (action === 'charge') {
+          const updated = await addExtraCharges(env, bookingId, body.amount, body.note);
+          if (!updated) return json({ error: 'Booking not found' }, 404);
+          return json({ booking: updated });
+        }
+        if (action === 'payment') {
+          const updated = await recordPayment(env, { booking_id: bookingId, amount: body.amount, method: body.method, reference_id: body.reference_id, type: body.type || 'SETTLEMENT' });
+          if (!updated) return json({ error: 'Booking not found' }, 404);
+          return json({ booking: updated });
+        }
+        if (action === 'close') {
+          const updated = await settleAndCloseBooking(env, { booking_id: bookingId, settlement_amount: body.settlement_amount, settlement_method: body.settlement_method, bike_returned: body.bike_returned !== false, closed_by_note: body.closed_by_note || '' });
+          if (!updated) return json({ error: 'Booking not found' }, 404);
+          await dispatchLifecycleNotifications(env, 'BOOKING_CLOSED', updated);
+          return json({ booking: updated });
+        }
+      }
+
+      const guestMatch = url.pathname.match(/^\/api\/admin\/guests\/([^/]+)$/);
+      if (guestMatch && request.method === 'PATCH') {
+        const body = await request.json().catch(() => ({}));
+        const updated = await updateGuest(env, decodeURIComponent(guestMatch[1]), body);
+        if (!updated) return json({ error: 'Guest not found' }, 404);
+        return json({ guest: updated });
+      }
+
+      if (url.pathname === '/api/admin/notifications/send' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const ov = await getAdminOverview(env);
+        const booking = ov.bookings.find((b) => b.booking_id === body.booking_id);
+        if (!booking) return json({ error: 'Booking not found' }, 404);
+        const log = await sendChannelNotification(env, body.channel || 'EMAIL', booking, body.event_type || 'BOOKING_CONFIRMED');
+        return json({ log });
       }
 
       if (url.pathname === '/api/admin/bookings' && request.method === 'PATCH') {

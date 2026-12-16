@@ -94,6 +94,17 @@ export const TRANSLATIONS = {
       addCalendar: 'Add to Calendar (.ics)',
       whatsappDesk: 'WhatsApp Front Desk',
     },
+    map3d: {
+      eyebrow: 'Architectural Courtyard Map',
+      heading: 'Explore <em>Luna Park</em>',
+      hint: 'Tap any hotspot pin to inspect amenities',
+      pins: {
+        rooms: { chip: 'Rooms', title: '11 Vintage-Charm Rooms (101–111)', desc: 'Neat, spacious rooms with complimentary breakfast, bottled water & pool access.', cta: 'View Available Rooms' },
+        pool: { chip: 'Swimming Pool', title: 'Clean Swimming Pool', desc: 'Crystal-clear courtyard swimming pool open daily for families & guests.', cta: 'Explore Experiences' },
+        dining: { chip: 'Outdoor Dining', title: '1 Outdoor Dining Pavilion', desc: 'Open-air courtyard dining serving morning breakfast and coastal meals.', cta: 'View Dining' },
+        bikes: { chip: 'Bikes', title: 'On-Site Rental Bikes', desc: 'Easy two-wheeler rentals for Auro Beach, Auroville & White Town rides.', cta: 'Quick-Add Rental Bike' },
+      },
+    },
     pageHeaders: {
       stays: {
         chips: ['11 Rooms Available', 'Complimentary Breakfast & Water', 'Clean Swimming Pool'],
@@ -213,6 +224,17 @@ export const TRANSLATIONS = {
       addCalendar: 'நாட்காட்டியில் சேர்க்க (.ics)',
       whatsappDesk: 'WhatsApp உதவி',
     },
+    map3d: {
+      eyebrow: 'ரிசார்ட் வரைபடம்',
+      heading: '<em>லூனா பார்க்</em> வரைபடம்',
+      hint: 'விவரங்களுக்கு எந்த புள்ளியையும் தட்டவும்',
+      pins: {
+        rooms: { chip: 'அறைகள்', title: '11 விண்டேஜ் அறைகள் (101–111)', desc: 'இலவச காலை உணவு, குடிநீர் & நீச்சல் குள வசதியுடன் விசாலமான அறைகள்.', cta: 'அறைகளைப் பார்க்க' },
+        pool: { chip: 'நீச்சல் குளம்', title: 'சுத்தமான நீச்சல் குளம்', desc: 'குடும்பங்கள் மற்றும் விருந்தினர்களுக்கான சுத்தமான முற்ற நீச்சல் குளம்.', cta: 'அனுபவங்களைப் பார்க்க' },
+        dining: { chip: 'உணவகம்', title: '1 திறந்தவெளி உணவகம்', desc: 'காலை உணவு மற்றும் இரவு உணவிற்கான திறந்தவெளி முற்ற உணவகம்.', cta: 'உணவகத்தைப் பார்க்க' },
+        bikes: { chip: 'பைக்குகள்', title: 'வாடகை பைக்குகள்', desc: 'ஆரோ கடற்கரை, ஆரோவில் மற்றும் வைட் டவுன் செல்ல வாடகை பைக்குகள்.', cta: 'வாடகை பைக் சேர்' },
+      },
+    },
     pageHeaders: {
       stays: {
         chips: ['11 அறைகள் உள்ளன', 'இலவச காலை உணவு & தண்ணீர்', 'சுத்தமான நீச்சல் குளம்'],
@@ -331,6 +353,17 @@ export const TRANSLATIONS = {
       printVoucher: 'Télécharger / Imprimer Bon',
       addCalendar: 'Ajouter au Calendrier (.ics)',
       whatsappDesk: 'WhatsApp Réception',
+    },
+    map3d: {
+      eyebrow: 'Plan du Sanctuaire',
+      heading: 'Explorer <em>Luna Park</em>',
+      hint: 'Touchez un repère pour voir les détails',
+      pins: {
+        rooms: { chip: 'Chambres', title: '11 Chambres Vintage (101–111)', desc: 'Chambres spacieuses avec petit-déjeuner, eau et accès piscine offerts.', cta: 'Voir les Chambres' },
+        pool: { chip: 'Piscine', title: 'Piscine Propre', desc: 'Piscine cristalline dans la cour, idéale pour les familles.', cta: 'Découvrir' },
+        dining: { chip: 'Dîner', title: '1 Pavillon Dîner en Plein Air', desc: 'Espace repas en plein air pour le petit-déjeuner et la cuisine côtière.', cta: 'Voir la Table' },
+        bikes: { chip: 'Motos/Vélos', title: 'Motos & Vélos à Louer', desc: 'Location sur place pour explorer Auro Beach, Auroville et White Town.', cta: 'Ajouter un Vélo/Moto' },
+      },
     },
     pageHeaders: {
       stays: {
