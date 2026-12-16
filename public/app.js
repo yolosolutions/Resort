@@ -2462,6 +2462,19 @@ function renderLocation() {
   `;
 }
 
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('admInstallAppBtn');
+  if (btn) btn.hidden = false;
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 function renderRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   document.body.classList.toggle('is-admin-route', path === '/admin');
@@ -2783,6 +2796,7 @@ async function renderAdmin() {
               <button type="button" class="lang-btn" data-admlang="en" aria-pressed="${adminLang === 'en'}">EN</button>
               <button type="button" class="lang-btn" data-admlang="ta" aria-pressed="${adminLang === 'ta'}">தமிழ்</button>
             </div>
+            <button type="button" id="admInstallAppBtn" class="btn-pill btn-outline-dark" style="padding:7px 12px;font-size:12px;" ${deferredInstallPrompt ? '' : 'hidden'}>Install App</button>
             <button type="button" id="admHelpBtn" class="btn-pill btn-outline-dark" style="padding:7px 12px;font-size:12px;">${tAdm.help}</button>
             <button type="button" id="admThemeBtn" class="btn-pill btn-outline-dark" style="padding:7px 12px;font-size:12px;">${currentTheme === 'dark' ? '☀ Light' : '☾ Dark'}</button>
             <a href="/" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-dark" style="padding:7px 14px;font-size:12px;">${tAdm.viewSite}</a>
@@ -3324,6 +3338,13 @@ async function renderAdmin() {
       })
     );
     document.getElementById('admMobNavBtn')?.addEventListener('click', () => { sidebarOpen = !sidebarOpen; renderShell(); });
+    document.getElementById('admInstallAppBtn')?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      renderShell();
+    });
     document.getElementById('admHelpBtn')?.addEventListener('click', () => { showHelpDrawer = true; renderShell(); });
     document.getElementById('closeHelpBtn')?.addEventListener('click', () => { showHelpDrawer = false; renderShell(); });
     document.getElementById('admThemeBtn')?.addEventListener('click', () => { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); renderShell(); });

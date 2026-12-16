@@ -4204,3 +4204,12 @@ html[data-theme="dark"] .explorer-panel .btn-outline-light {
     display: none;
   }
 }
+
+/* PWA STANDALONE SAFE-AREA SUPPORT */
+.admin-topbar {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.admin-shell {
+  padding-bottom: env(safe-area-inset-bottom);
+}
