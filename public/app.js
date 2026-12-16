@@ -2206,18 +2206,22 @@ async function renderAdmin() {
   const adminRoot = document.getElementById('adminRoot');
   let authed = false;
   let isStaticFallback = false;
+  const isLocalHost =
+    location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   try {
     const sRes = await fetch('/api/admin/session');
     const ct = sRes.headers.get('content-type') || '';
     if (ct.includes('application/json')) {
       authed = sRes.ok;
-    } else {
+    } else if (isLocalHost) {
       isStaticFallback = true;
       authed = sessionStorage.getItem('luna_demo_admin') === '1';
     }
   } catch {
-    isStaticFallback = true;
-    authed = sessionStorage.getItem('luna_demo_admin') === '1';
+    if (isLocalHost) {
+      isStaticFallback = true;
+      authed = sessionStorage.getItem('luna_demo_admin') === '1';
+    }
   }
 
   if (!authed) {

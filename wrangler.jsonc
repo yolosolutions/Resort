@@ -9,10 +9,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // Optional Cloudflare D1 & KV bindings for persistent Admin & Booking storage:
-  // "d1_databases": [
-  //   { "binding": "DB", "database_name": "luna_park_db", "database_id": "YOUR_D1_DATABASE_ID" }
-  // ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lunapark-db",
+      "database_id": "e8057149-5451-415e-bf3f-676160d1c65a"
+    }
+  ],
   // "kv_namespaces": [
   //   { "binding": "RESORT_KV", "id": "YOUR_KV_NAMESPACE_ID" }
   // ],

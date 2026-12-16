@@ -84,7 +84,119 @@ const MEM = {
   settings: structuredClone(DEFAULT_SETTINGS),
 };
 
+let d1Seeded = false;
+
+async function ensureD1Seeded(db) {
+  if (d1Seeded) return;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS rooms (
+      room_number INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'available',
+      rate INTEGER NOT NULL DEFAULT 3800,
+      updated_at TEXT NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS bookings (
+      booking_id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      guest_name TEXT NOT NULL,
+      guest_email TEXT,
+      guest_phone TEXT NOT NULL,
+      check_in TEXT NOT NULL,
+      check_out TEXT NOT NULL,
+      guests INTEGER NOT NULL DEFAULT 2,
+      assigned_rooms TEXT NOT NULL DEFAULT '101',
+      rental_bike INTEGER NOT NULL DEFAULT 0,
+      promo_code TEXT,
+      total_amount INTEGER NOT NULL,
+      payment_status TEXT NOT NULL DEFAULT 'PENDING',
+      booking_status TEXT NOT NULL DEFAULT 'Confirmed',
+      notes TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )`),
+  ]);
+  const roomCount = await db.prepare('SELECT COUNT(*) AS cnt FROM rooms').first();
+  if (!roomCount || Number(roomCount.cnt) === 0) {
+    const insertRoom = db.prepare(
+      'INSERT OR IGNORE INTO rooms (room_number, name, status, rate, updated_at) VALUES (?, ?, ?, ?, ?)'
+    );
+    await db.batch(
+      DEFAULT_ROOMS.map((r) =>
+        insertRoom.bind(r.room_number, r.name, r.status, r.rate, r.updated_at)
+      )
+    );
+  }
+
+  const bookingCount = await db.prepare('SELECT COUNT(*) AS cnt FROM bookings').first();
+  if (!bookingCount || Number(bookingCount.cnt) === 0) {
+    const insertBooking = db.prepare(
+      `INSERT OR IGNORE INTO bookings (
+        booking_id, order_id, guest_name, guest_email, guest_phone,
+        check_in, check_out, guests, assigned_rooms, rental_bike,
+        promo_code, total_amount, payment_status, booking_status, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    await db.batch(
+      DEFAULT_BOOKINGS.map((b) =>
+        insertBooking.bind(
+          b.booking_id,
+          b.order_id,
+          b.guest_name,
+          b.guest_email || '',
+          b.guest_phone,
+          b.check_in,
+          b.check_out,
+          b.guests,
+          b.assigned_rooms,
+          b.rental_bike ? 1 : 0,
+          b.promo_code || '',
+          b.total_amount,
+          b.payment_status,
+          b.booking_status,
+          b.notes || '',
+          b.created_at
+        )
+      )
+    );
+  }
+
+  const settingsRow = await db
+    .prepare("SELECT value FROM settings WHERE key = 'app_settings'")
+    .first();
+  if (!settingsRow) {
+    await db
+      .prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('app_settings', ?)")
+      .bind(JSON.stringify(DEFAULT_SETTINGS))
+      .run();
+  }
+  d1Seeded = true;
+}
+
 async function readState(env) {
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    const [roomsRes, bookingsRes, settingsRow] = await Promise.all([
+      env.DB.prepare('SELECT room_number, name, status, rate, updated_at FROM rooms ORDER BY room_number ASC').all(),
+      env.DB.prepare('SELECT * FROM bookings ORDER BY created_at DESC').all(),
+      env.DB.prepare("SELECT value FROM settings WHERE key = 'app_settings'").first(),
+    ]);
+    const rooms = (roomsRes.results || []).map((r) => ({
+      ...r,
+      perks: ['Complimentary Bottled Water', 'Morning Breakfast', 'Clean Swimming Pool'],
+    }));
+    const bookings = bookingsRes.results || [];
+    let settings = structuredClone(DEFAULT_SETTINGS);
+    if (settingsRow?.value) {
+      try {
+        settings = { ...DEFAULT_SETTINGS, ...JSON.parse(settingsRow.value) };
+      } catch {}
+    }
+    return { rooms, bookings, settings };
+  }
   if (env?.RESORT_KV) {
     const raw = await env.RESORT_KV.get('luna_state_v1', 'json');
     if (raw) return raw;
@@ -162,6 +274,31 @@ export async function getAdminOverview(env) {
 }
 
 export async function updateRoom(env, roomNumber, patch) {
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    const existing = await env.DB.prepare(
+      'SELECT room_number, name, status, rate, updated_at FROM rooms WHERE room_number = ?'
+    )
+      .bind(Number(roomNumber))
+      .first();
+    if (!existing) return null;
+    const nextStatus = patch.status || existing.status;
+    const nextRate =
+      patch.rate !== undefined ? Math.max(500, Number(patch.rate) || 3800) : existing.rate;
+    const updatedAt = new Date().toISOString();
+    await env.DB.prepare(
+      'UPDATE rooms SET status = ?, rate = ?, updated_at = ? WHERE room_number = ?'
+    )
+      .bind(nextStatus, nextRate, updatedAt, Number(roomNumber))
+      .run();
+    return {
+      ...existing,
+      status: nextStatus,
+      rate: nextRate,
+      updated_at: updatedAt,
+      perks: ['Complimentary Bottled Water', 'Morning Breakfast', 'Clean Swimming Pool'],
+    };
+  }
   const state = await readState(env);
   const idx = state.rooms.findIndex((r) => Number(r.room_number) === Number(roomNumber));
   if (idx === -1) return null;
@@ -176,6 +313,70 @@ export async function updateRoom(env, roomNumber, patch) {
 }
 
 export async function upsertBooking(env, booking) {
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    const existing = await env.DB.prepare(
+      'SELECT * FROM bookings WHERE booking_id = ? OR (order_id != ? AND order_id = ?) LIMIT 1'
+    )
+      .bind(booking.booking_id || '', '', booking.order_id || '')
+      .first();
+    const merged = existing
+      ? { ...existing, ...booking }
+      : {
+          created_at: new Date().toISOString(),
+          notes: '',
+          guest_email: '',
+          promo_code: '',
+          rental_bike: 0,
+          guests: 2,
+          assigned_rooms: '101',
+          payment_status: 'PENDING',
+          booking_status: 'Confirmed',
+          ...booking,
+        };
+    await env.DB.prepare(
+      `INSERT INTO bookings (
+        booking_id, order_id, guest_name, guest_email, guest_phone,
+        check_in, check_out, guests, assigned_rooms, rental_bike,
+        promo_code, total_amount, payment_status, booking_status, notes, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(booking_id) DO UPDATE SET
+        order_id = excluded.order_id,
+        guest_name = excluded.guest_name,
+        guest_email = excluded.guest_email,
+        guest_phone = excluded.guest_phone,
+        check_in = excluded.check_in,
+        check_out = excluded.check_out,
+        guests = excluded.guests,
+        assigned_rooms = excluded.assigned_rooms,
+        rental_bike = excluded.rental_bike,
+        promo_code = excluded.promo_code,
+        total_amount = excluded.total_amount,
+        payment_status = excluded.payment_status,
+        booking_status = excluded.booking_status,
+        notes = excluded.notes`
+    )
+      .bind(
+        merged.booking_id,
+        merged.order_id || '',
+        merged.guest_name || '',
+        merged.guest_email || '',
+        merged.guest_phone || '',
+        merged.check_in || '',
+        merged.check_out || '',
+        Number(merged.guests) || 2,
+        String(merged.assigned_rooms || '101'),
+        merged.rental_bike ? 1 : 0,
+        merged.promo_code || '',
+        Number(merged.total_amount) || 0,
+        merged.payment_status || 'PENDING',
+        merged.booking_status || 'Confirmed',
+        merged.notes || '',
+        merged.created_at || new Date().toISOString()
+      )
+      .run();
+    return merged;
+  }
   const state = await readState(env);
   const idx = state.bookings.findIndex(
     (b) => b.booking_id === booking.booking_id || (booking.order_id && b.order_id === booking.order_id)
@@ -194,6 +395,40 @@ export async function upsertBooking(env, booking) {
 }
 
 export async function updateBookingById(env, bookingId, patch) {
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    const existing = await env.DB.prepare('SELECT * FROM bookings WHERE booking_id = ?')
+      .bind(bookingId)
+      .first();
+    if (!existing) return null;
+    const merged = { ...existing, ...patch };
+    await env.DB.prepare(
+      `UPDATE bookings SET
+        guest_name = ?, guest_email = ?, guest_phone = ?,
+        check_in = ?, check_out = ?, guests = ?, assigned_rooms = ?,
+        rental_bike = ?, promo_code = ?, total_amount = ?,
+        payment_status = ?, booking_status = ?, notes = ?
+      WHERE booking_id = ?`
+    )
+      .bind(
+        merged.guest_name || '',
+        merged.guest_email || '',
+        merged.guest_phone || '',
+        merged.check_in || '',
+        merged.check_out || '',
+        Number(merged.guests) || 2,
+        String(merged.assigned_rooms || '101'),
+        merged.rental_bike ? 1 : 0,
+        merged.promo_code || '',
+        Number(merged.total_amount) || 0,
+        merged.payment_status || 'PENDING',
+        merged.booking_status || 'Confirmed',
+        merged.notes || '',
+        bookingId
+      )
+      .run();
+    return merged;
+  }
   const state = await readState(env);
   const idx = state.bookings.findIndex((b) => b.booking_id === bookingId);
   if (idx === -1) return null;
@@ -203,6 +438,23 @@ export async function updateBookingById(env, bookingId, patch) {
 }
 
 export async function updateSettings(env, patch) {
+  if (env?.DB) {
+    await ensureD1Seeded(env.DB);
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'app_settings'").first();
+    let current = structuredClone(DEFAULT_SETTINGS);
+    if (row?.value) {
+      try {
+        current = { ...DEFAULT_SETTINGS, ...JSON.parse(row.value) };
+      } catch {}
+    }
+    const next = { ...current, ...patch };
+    await env.DB.prepare(
+      "INSERT INTO settings (key, value) VALUES ('app_settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+    )
+      .bind(JSON.stringify(next))
+      .run();
+    return next;
+  }
   const state = await readState(env);
   state.settings = { ...state.settings, ...patch };
   await writeState(env, state);

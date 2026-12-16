@@ -256,6 +256,24 @@ async function handleVerifyOrder(request, env) {
       payment_reference: cfData.cf_order_id ? `CF-${cfData.cf_order_id}` : orderId,
     };
     await putOrder(env, updated);
+    if (updated.order_status === 'PAID' && updated.booking_id) {
+      await upsertBooking(env, {
+        booking_id: updated.booking_id,
+        order_id: updated.order_id,
+        guest_name: updated.customer?.name || 'Online Guest',
+        guest_email: updated.customer?.email || '',
+        guest_phone: updated.customer?.phone || '',
+        check_in: updated.checkIn,
+        check_out: updated.checkOut,
+        guests: parseInt(updated.guests, 10) || 2,
+        assigned_rooms: updated.assigned_rooms || '101',
+        rental_bike: updated.rental_bike ? 1 : 0,
+        total_amount: updated.order_amount,
+        payment_status: 'PAID',
+        booking_status: 'Confirmed',
+        notes: 'Confirmed via Cashfree PG',
+      });
+    }
 
     return json({
       mode: 'cashfree',
@@ -278,6 +296,24 @@ async function handleVerifyOrder(request, env) {
     payment_reference: existing.payment_reference || `CF_DEMO_${String(orderId).slice(-6)}`,
   };
   await putOrder(env, updated);
+  if (status === 'PAID' && updated.booking_id) {
+    await upsertBooking(env, {
+      booking_id: updated.booking_id,
+      order_id: updated.order_id,
+      guest_name: updated.customer?.name || 'Online Guest',
+      guest_email: updated.customer?.email || '',
+      guest_phone: updated.customer?.phone || '',
+      check_in: updated.checkIn,
+      check_out: updated.checkOut,
+      guests: parseInt(updated.guests, 10) || 2,
+      assigned_rooms: updated.assigned_rooms || '101',
+      rental_bike: updated.rental_bike ? 1 : 0,
+      total_amount: updated.order_amount,
+      payment_status: 'PAID',
+      booking_status: 'Confirmed',
+      notes: 'Confirmed via Cashfree Sandbox Demo',
+    });
+  }
 
   return json({
     mode: 'demo',

@@ -3320,6 +3320,7 @@ body::-webkit-scrollbar {
    ========================================================= */
 body.is-admin-route .site-header,
 body.is-admin-route .site-footer,
+body.is-admin-route .footer-section,
 body.is-admin-route .concierge-dial,
 body.is-admin-route .mobile-sticky-bar,
 body.is-admin-route .scroll-rail {
@@ -3332,6 +3333,12 @@ body.is-admin-route .scroll-rail {
   place-items: center;
   padding: 24px;
   background: var(--sandstone);
+  color: var(--ink);
+}
+
+.admin-login-wrap .summary-card,
+.admin-shell .summary-card {
+  color: var(--ink);
 }
 
 .admin-shell {
