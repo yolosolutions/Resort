@@ -816,27 +816,44 @@ function checkAvailability(checkIn, checkOut, guests = 2, roomsRequested = 1) {
   }
   const g = Math.max(1, Number(guests) || 1);
   const roomsNeeded = Math.max(roomsRequested, Math.ceil(g / MAX_GUESTS_PER_ROOM));
-  const map = getBookedMap();
-  let minRemaining = TOTAL_ROOMS;
-  const cur = new Date(`${checkIn}T00:00:00`);
-  const end = new Date(`${checkOut}T00:00:00`);
-  while (cur < end) {
-    const key = cur.toISOString().slice(0, 10);
-    const booked = PRESET_FULL_DATES.includes(key) ? TOTAL_ROOMS : (map[key] || 0);
-    minRemaining = Math.min(minRemaining, Math.max(0, TOTAL_ROOMS - booked));
-    cur.setDate(cur.getDate() + 1);
+
+  let remainingRooms = TOTAL_ROOMS;
+  if (liveInventory?.rooms?.length) {
+    const occupied = new Set();
+    for (const rng of liveInventory.blockedRanges || []) {
+      if (rng.check_in < checkOut && rng.check_out > checkIn) {
+        (rng.rooms || []).forEach((rn) => occupied.add(String(rn).trim()));
+      }
+    }
+    const freeRooms = liveInventory.rooms.filter(
+      (r) =>
+        String(r.status || '').toLowerCase() === 'available' &&
+        !occupied.has(String(r.room_number))
+    );
+    remainingRooms = freeRooms.length;
+  } else {
+    const map = getBookedMap();
+    const cur = new Date(`${checkIn}T00:00:00`);
+    const end = new Date(`${checkOut}T00:00:00`);
+    while (cur < end) {
+      const key = cur.toISOString().slice(0, 10);
+      const booked = map[key] || 0;
+      remainingRooms = Math.min(remainingRooms, Math.max(0, TOTAL_ROOMS - booked));
+      cur.setDate(cur.getDate() + 1);
+    }
   }
-  if (minRemaining <= 0) {
-    return { available: false, remainingRooms: 0, reason: 'All 11 rooms are booked for the selected dates.' };
+
+  if (remainingRooms <= 0) {
+    return { available: false, remainingRooms: 0, reason: 'All 11 rooms are booked or blocked for the selected dates.' };
   }
-  if (roomsNeeded > minRemaining) {
+  if (roomsNeeded > remainingRooms) {
     return {
       available: false,
-      remainingRooms: minRemaining,
-      reason: `Only ${minRemaining} room${minRemaining > 1 ? 's' : ''} left (max ${minRemaining * MAX_GUESTS_PER_ROOM} guests) for these dates.`,
+      remainingRooms,
+      reason: `Only ${remainingRooms} room${remainingRooms > 1 ? 's' : ''} left (max ${remainingRooms * MAX_GUESTS_PER_ROOM} guests) for these dates.`,
     };
   }
-  return { available: true, remainingRooms: minRemaining, roomsNeeded };
+  return { available: true, remainingRooms, roomsNeeded };
 }
 
 function renderHome() {
@@ -1149,6 +1166,7 @@ function renderHome() {
       showToast('Booking Full', avail.reason);
       return;
     }
+    showToast('Rooms Available', `${avail.remainingRooms} of 11 rooms available for ${fmtDisplayDate(checkIn)} – ${fmtDisplayDate(checkOut)}`);
     saveStore({ checkIn, checkOut, guests });
     navigate(`/stays?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}&guests=${encodeURIComponent(guests)}`);
   });
@@ -1216,31 +1234,36 @@ function renderStays() {
   if (qs.get('guests')) saveStore({ guests: qs.get('guests') });
 
   const nights = calcNights(store.checkIn, store.checkOut);
+  const avail = checkAvailability(store.checkIn, store.checkOut, store.guests);
+  const bikeIncluded = (store.addons || []).includes('rental-bike');
+  const bikeRate = ADDONS.find((a) => a.id === 'rental-bike')?.price || 500;
+  const waPhone = (liveInventory?.siteSettings?.whatsappPhone || '9790718207').replace(/\D/g, '');
+  const roomsList = liveInventory?.rooms?.length
+    ? liveInventory.rooms
+    : Array.from({ length: 11 }, (_, i) => ({ room_number: 101 + i, status: 'available', rate: SUITES[0].rate }));
+  const occupiedSet = new Set();
+  for (const rng of liveInventory?.blockedRanges || []) {
+    if (rng.check_in < store.checkOut && rng.check_out > store.checkIn) {
+      (rng.rooms || []).forEach((rn) => occupiedSet.add(String(rn).trim()));
+    }
+  }
+
   document.title = 'Stays & Rooms — Luna Park & Resort, Pondicherry';
 
   appRoot.innerHTML = `
-    <section class="page-hero">
+    <section class="section-sand stays-compact-top">
       <div class="container">
-        <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Stays &amp; Rooms</span></div>
-        <span class="eyebrow">11 Vintage-Charm Rooms · Near Auroville</span>
-        <div class="page-hero-grid">
+        <div class="stays-header-strip">
           <div>
-            <h1>Choose Your <em>Peaceful</em> Room</h1>
-            <p class="page-hero-sub">Select your dates below to view live tariffs across our 11 neat, spacious rooms—each with complimentary bottled water, breakfast, and clean pool access.</p>
-            <div class="page-hero-chips">
-              ${t().pageHeaders.stays.chips.map((c) => `<span class="page-hero-chip">${c}</span>`).join('')}
-            </div>
+            <div class="breadcrumb"><a href="/" data-link>Home</a> <span>/</span> <span>Stays &amp; Rooms</span></div>
+            <h1 class="display-h2" style="margin:0;">Our 11 <em>Vintage-Charm</em> Rooms</h1>
           </div>
-          <div class="page-hero-visual">
-            <img src="/assets/real-room-1.jpg" alt="Luna Park Vintage Room" loading="eager" />
-            <div class="page-hero-visual-cap">
-              <span>${t().pageHeaders.stays.capLeft}</span>
-              <span style="color:var(--brass);">${t().pageHeaders.stays.capRight}</span>
-            </div>
+          <div class="stays-avail-badge">
+            <span>● ${avail.remainingRooms} of 11 Rooms Available for Selected Dates</span>
           </div>
         </div>
 
-        <form class="booking-bar" id="staysFilterBar" style="margin-top:32px;" aria-label="Update stay dates">
+        <form class="booking-bar" id="staysFilterBar" style="background:var(--indigo);border-color:rgba(201,166,107,0.28);" aria-label="Update stay dates">
           <div class="booking-field">
             <label>${t().hero.checkIn}</label>
             <button type="button" class="date-trigger" data-open-cal="checkIn" id="staysCheckInBtn">
@@ -1266,28 +1289,83 @@ function renderStays() {
             </div>
             <input type="hidden" id="staysGuests" value="${store.guests}" />
           </div>
+          <div class="booking-field">
+            <label>Rental Bike (+${formatINR(bikeRate)})</label>
+            <label style="display:inline-flex;align-items:center;gap:8px;color:var(--ivory);font-size:13px;cursor:pointer;margin-top:4px;">
+              <input type="checkbox" id="staysBikeToggle" ${bikeIncluded ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--brass);" />
+              <span>Add Bike</span>
+            </label>
+          </div>
           <button type="submit" class="btn-pill btn-brass booking-submit">
             <span>Update Rates (${nights}N)</span>
           </button>
         </form>
-      </div>
-    </section>
 
-    <section class="section-sand section-pad">
-      <div class="container">
-        <div class="section-header-row" data-reveal>
-          <div>
-            <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Live Tariff Preview</span>
-            <h2 class="display-h2">${nights} Night${nights > 1 ? 's' : ''} · <em>${store.guests}</em></h2>
+        <div class="stays-catalog-grid">
+          <div class="suites-grid" id="staysGrid" style="grid-template-columns: minmax(0, 1fr);min-width:0;">
+            ${SUITES.map((s) => renderSuiteCard(s, nights, true)).join('')}
           </div>
-          <span style="font-size:13.5px;color:var(--ink-muted);">All 11 rooms feature the same vintage-charm layout &amp; amenities</span>
-        </div>
-        <div class="suites-grid" id="staysGrid" style="grid-template-columns: minmax(0, 520px);" data-stagger="90" data-stagger-base="40">
-          ${SUITES.map((s) => renderSuiteCard(s, nights, true)).join('')}
+
+          <div class="stays-side-stack">
+            <div class="stays-panel-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <span class="eyebrow" style="color:var(--terracotta);opacity:1;">Live Inventory (101–111)</span>
+                  <h2 style="font-family:var(--font-display);font-size:1.55rem;font-weight:500;margin:4px 0 0;">Room Availability</h2>
+                </div>
+                <button type="button" id="staysReserveNowBtn" class="btn-pill btn-brass no-motion" style="padding:10px 18px;font-size:12.5px;">Reserve Now</button>
+              </div>
+              <div class="stays-room-matrix">
+                ${roomsList
+                  .map((r) => {
+                    const num = String(r.room_number);
+                    const isFree = String(r.status || '').toLowerCase() === 'available' && !occupiedSet.has(num);
+                    return `
+                    <div class="stays-room-chip ${isFree ? 'is-free' : 'is-busy'}">
+                      <span>Room ${num}</span>
+                      <span style="font-weight:400;font-size:11px;">${isFree ? 'Free' : 'Booked'}</span>
+                    </div>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="stays-panel-card">
+              <span class="eyebrow" style="color:var(--terracotta);opacity:1;">Direct-Booking Perks</span>
+              <h3 style="font-family:var(--font-display);font-size:1.45rem;font-weight:500;margin:6px 0 10px;">Included with Every Direct Stay</h3>
+              <ul class="suite-features" style="margin:0 0 16px;">
+                <li>Complimentary Morning Breakfast</li>
+                <li>Complimentary Bottled Water</li>
+                <li>Clean Swimming Pool Access</li>
+                <li>Rental Bikes Ready On-Site</li>
+              </ul>
+              <a href="https://wa.me/91${waPhone}?text=${encodeURIComponent(`Hello Luna Park & Resort, we are interested in a group stay / multiple rooms for ${store.checkIn} to ${store.checkOut}.`)}" target="_blank" rel="noopener noreferrer" class="btn-pill btn-outline-light" style="width:100%;padding-block:12px;white-space:normal;text-align:center;">
+                <span>Need All 11 Rooms / Group Stay? WhatsApp Us</span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   `;
+
+  document.getElementById('staysBikeToggle')?.addEventListener('change', (e) => {
+    const nextAddons = new Set(store.addons || []);
+    if (e.target.checked) nextAddons.add('rental-bike');
+    else nextAddons.delete('rental-bike');
+    saveStore({ addons: Array.from(nextAddons) });
+    renderStays();
+    initMotionForView();
+  });
+
+  document.getElementById('staysReserveNowBtn')?.addEventListener('click', () => {
+    const av = checkAvailability(store.checkIn, store.checkOut, store.guests);
+    if (!av.available) {
+      showToast('Booking Full', av.reason);
+      return;
+    }
+    navigate('/booking');
+  });
 
   let staysGuestCount = parseInt(store.guests, 10) || 2;
   const staysGuestLabel = document.getElementById('staysGuestLabel');
@@ -1324,6 +1402,7 @@ function renderStays() {
       showToast('Booking Full', avail.reason);
       return;
     }
+    showToast('Rooms Available', `${avail.remainingRooms} of 11 rooms available for ${fmtDisplayDate(checkIn)} – ${fmtDisplayDate(checkOut)}`);
     saveStore({ checkIn, checkOut, guests });
     renderStays();
     initMotionForView();
@@ -1359,22 +1438,24 @@ function renderSuiteDetail(slug) {
     if (stickyTotal) stickyTotal.textContent = formatINR(b.total);
   };
 
+  const avail = checkAvailability(store.checkIn, store.checkOut, store.guests);
   appRoot.innerHTML = `
-    <section class="page-hero">
+    <section class="section-sand stays-compact-top has-sticky-bar">
       <div class="container">
-        <div class="breadcrumb">
-          <a href="/" data-link>Home</a> <span>/</span>
-          <a href="/stays" data-link>Stays</a> <span>/</span>
-          <span>${suite.name}</span>
+        <div class="stays-header-strip">
+          <div>
+            <div class="breadcrumb">
+              <a href="/" data-link>Home</a> <span>/</span>
+              <a href="/stays" data-link>Stays</a> <span>/</span>
+              <span>${suite.name}</span>
+            </div>
+            <h1 class="display-h2" style="margin:0;">${suite.name}</h1>
+            <p style="font-size:14.5px;color:var(--ink-muted);margin:8px 0 0;max-width:56ch;">${suite.shortDesc}</p>
+          </div>
+          <div class="stays-avail-badge">
+            <span>● ${avail.remainingRooms} of 11 Rooms Available · Up to ${suite.maxGuests} Guests</span>
+          </div>
         </div>
-        <span class="eyebrow">${suite.badge} · Up to ${suite.maxGuests} Guests</span>
-        <h1>${suite.name}</h1>
-        <p class="page-hero-sub">${suite.shortDesc}</p>
-      </div>
-    </section>
-
-    <section class="section-sand section-pad has-sticky-bar">
-      <div class="container">
         <div class="detail-grid">
           <div>
             <div class="detail-gallery">

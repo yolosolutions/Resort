@@ -241,7 +241,7 @@ async function writeState(env, state) {
 
 export async function getPublicInventory(env) {
   const state = await readState(env);
-  const availableRooms = state.rooms.filter((r) => r.status === 'available');
+  const availableRooms = state.rooms.filter((r) => String(r.status || '').toLowerCase() === 'available');
   const activeRate = availableRooms[0]?.rate || state.rooms[0]?.rate || 3800;
   return {
     totalRooms: state.rooms.length,
@@ -253,11 +253,14 @@ export async function getPublicInventory(env) {
     siteSettings: { ...DEFAULT_SETTINGS, ...state.settings },
     rooms: state.rooms.map((r) => ({
       room_number: r.room_number,
-      status: r.status,
+      status: String(r.status || 'available').toLowerCase(),
       rate: r.rate,
     })),
     blockedRanges: state.bookings
-      .filter((b) => b.booking_status !== 'Cancelled')
+      .filter((b) => {
+        const st = String(b.booking_status || '').toLowerCase();
+        return st !== 'cancelled' && st !== 'checked-out';
+      })
       .map((b) => ({
         check_in: b.check_in,
         check_out: b.check_out,
