@@ -547,6 +547,10 @@ section[id], footer[id], div[id] {
   width: 100%;
 }
 
+body.has-ribbon .hero-content {
+  padding-top: clamp(148px, 16vw, 192px);
+}
+
 .hero-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -2750,6 +2754,7 @@ section[id], footer[id], div[id] {
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
+  pointer-events: none;
 }
 
 .dial-menu {
@@ -2801,6 +2806,7 @@ section[id], footer[id], div[id] {
   display: grid;
   place-items: center;
   cursor: pointer;
+  pointer-events: auto;
   transition: transform 0.2s var(--ease-out), background-color 0.2s var(--ease-state);
 }
 
