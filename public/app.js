@@ -3163,6 +3163,19 @@ async function renderAdmin() {
                   </div>
                 </div>
 
+                <div style="padding:16px;border:1px solid var(--hairline-light);border-radius:14px;margin-bottom:18px;background:rgba(200,157,92,0.06);">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+                    <div>
+                      <strong style="display:block;font-size:14px;">Email Notifications (Resend)</strong>
+                      <span style="font-size:12.5px;color:var(--ink-muted);">Send a live test email to verify your Resend API key &amp; sender configuration.</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                      <input type="email" id="admTestEmailTo" placeholder="Recipient email (optional)" style="padding:10px 12px;border-radius:10px;border:1px solid var(--hairline-light);min-width:220px;" />
+                      <button type="button" id="admTestEmailBtn" class="btn-pill btn-outline-light" style="padding:10px 16px;font-size:12.5px;">Send Test Email (Resend)</button>
+                    </div>
+                  </div>
+                </div>
+
                 <button type="button" id="admSaveSettings" class="btn-pill btn-brass adm-btn-lg" style="width:100%;">${tAdm.savePublish}</button>
               </div>`
             }
@@ -3516,6 +3529,34 @@ async function renderAdmin() {
       const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
       const pct = Number(document.getElementById('newPromoPct').value) || 10;
       if (code) { data.settings.promos = data.settings.promos || []; data.settings.promos.push({ code, discountPct: pct, active: true }); renderShell(); }
+    });
+    document.getElementById('admTestEmailBtn')?.addEventListener('click', async () => {
+      const btn = document.getElementById('admTestEmailBtn');
+      const to = document.getElementById('admTestEmailTo')?.value.trim() || '';
+      if (isStaticFallback) {
+        showToast('Demo Mode', 'Test emails require the Cloudflare Worker / Wrangler dev server.');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/admin/notifications/test-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (payload.ok && payload.status === 'sent') {
+          showToast('Resend Email Sent', `Delivered to ${payload.to} (ID: ${payload.providerId || 'ok'})`);
+        } else if (payload.status === 'demo_fallback') {
+          showToast('Resend Key Missing', payload.error || 'RESEND_API_KEY is not configured in this environment.');
+        } else {
+          showToast('Resend Email Failed', payload.error || `HTTP ${res.status}`);
+        }
+      } catch (err) {
+        showToast('Network Error', err?.message || 'Unable to reach /api/admin/notifications/test-email');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
     document.getElementById('admSaveSettings')?.addEventListener('click', async () => {
       const nextSettings = {

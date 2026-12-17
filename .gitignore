@@ -11,6 +11,8 @@ desktop.ini
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 
 # Dependencies & Build Outputs
 node_modules/

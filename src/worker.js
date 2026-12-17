@@ -12,7 +12,7 @@ import {
   settleAndCloseBooking,
   updateSettings,
 } from './server/db.js';
-import { dispatchLifecycleNotifications } from './server/notifications.js';
+import { dispatchLifecycleNotifications, sendChannelNotification } from './server/notifications.js';
 
 const SUITES = {
   'vintage-room': { name: 'Luna Park Vintage Room', rate: 3800 },
@@ -605,8 +605,19 @@ export default {
           notes: body.notes || 'Blocked via Front Desk',
         };
         const saved = await upsertBooking(env, booking);
-        await dispatchLifecycleNotifications(env, 'BOOKING_CONFIRMED', saved);
-        return json({ booking: saved }, 201);
+        const notifications = await dispatchLifecycleNotifications(env, 'BOOKING_CONFIRMED', saved);
+        return json({ booking: saved, notifications }, 201);
+      }
+
+      if (url.pathname === '/api/admin/notifications/test-email' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const result = await sendChannelNotification(
+          env,
+          'EMAIL',
+          { booking_id: 'TEST-EMAIL', guest_name: 'Owner Test', email: body.to || '' },
+          'ADMIN_TEST',
+        );
+        return json(result, result.ok ? 200 : 400);
       }
 
       const bActionMatch = url.pathname.match(/^\/api\/admin\/bookings\/([^/]+)\/(checkin|charge|payment|close)$/);
@@ -617,8 +628,8 @@ export default {
         if (action === 'checkin') {
           const updated = await checkInBooking(env, bookingId, body);
           if (!updated) return json({ error: 'Booking not found' }, 404);
-          await dispatchLifecycleNotifications(env, 'CHECKED_IN', updated);
-          return json({ booking: updated });
+          const notifications = await dispatchLifecycleNotifications(env, 'CHECKED_IN', updated);
+          return json({ booking: updated, notifications });
         }
         if (action === 'charge') {
           const updated = await addExtraCharges(env, bookingId, body.amount, body.note);
@@ -633,8 +644,8 @@ export default {
         if (action === 'close') {
           const updated = await settleAndCloseBooking(env, { booking_id: bookingId, settlement_amount: body.settlement_amount, settlement_method: body.settlement_method, bike_returned: body.bike_returned !== false, closed_by_note: body.closed_by_note || '' });
           if (!updated) return json({ error: 'Booking not found' }, 404);
-          await dispatchLifecycleNotifications(env, 'BOOKING_CLOSED', updated);
-          return json({ booking: updated });
+          const notifications = await dispatchLifecycleNotifications(env, 'BOOKING_CLOSED', updated);
+          return json({ booking: updated, notifications });
         }
       }
 

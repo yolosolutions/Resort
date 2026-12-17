@@ -1,4 +1,4 @@
-// Live Email (Resend) & Modular WhatsApp / SMS Notification Dispatcher (stateless, zero D1 log writes)
+// Live Email (Resend) & Modular WhatsApp / SMS Notification Dispatcher
 
 function buildTemplates(eventType, b) {
   const room = b.assigned_rooms || '101';
@@ -6,6 +6,13 @@ function buildTemplates(eventType, b) {
   const paid = Number(b.amount_paid || 0).toLocaleString('en-IN');
   const due = Number(b.balance_due || 0).toLocaleString('en-IN');
 
+  if (eventType === 'ADMIN_TEST') {
+    return {
+      template: 'ADMIN_TEST_EMAIL',
+      subject: 'Luna Park & Resort — Resend Email Integration Test',
+      text: 'This is a live test email from your Luna Park & Resort Operations Console (/admin). Resend API & Cloudflare Workers are connected properly.',
+    };
+  }
   if (eventType === 'CHECKED_IN') {
     return {
       template: 'GUEST_CHECKED_IN',
@@ -29,17 +36,28 @@ function buildTemplates(eventType, b) {
 
 export async function sendChannelNotification(env, channel, booking, eventType = 'BOOKING_CONFIRMED') {
   const tpl = buildTemplates(eventType, booking);
-  const emailTo = booking.email || booking.guest_email || '';
+  const emailTo = (booking.email || booking.guest_email || '').trim();
+  const notifyEmail = (env?.RESORT_NOTIFY_EMAIL || 'yolosolutions01@gmail.com').trim();
+  const fromEmail = (env?.RESORT_FROM_EMAIL || 'onboarding@resend.dev').trim();
   const phoneTo = String(booking.guest_phone || '9790718207').replace(/\D/g, '');
-  const recipient = channel === 'EMAIL' ? (emailTo || env?.RESORT_NOTIFY_EMAIL || 'guest@thelunapark.com') : phoneTo;
 
-  let status = 'QUEUED_DEMO';
-  let detail = tpl.text;
+  if (channel === 'EMAIL') {
+    const toList = Array.from(new Set([emailTo, notifyEmail].filter(Boolean)));
+    if (!env?.RESEND_API_KEY) {
+      return {
+        ok: true,
+        channel: 'EMAIL',
+        status: 'demo_fallback',
+        providerId: null,
+        error: null,
+        from: fromEmail,
+        to: toList,
+        template_name: tpl.template,
+        preview: tpl.text,
+      };
+    }
 
-  if (channel === 'EMAIL' && env?.RESEND_API_KEY) {
     try {
-      const from = env.RESORT_FROM_EMAIL || 'reservations@thelunapark.com';
-      const toList = [emailTo, env.RESORT_NOTIFY_EMAIL].filter(Boolean);
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -47,24 +65,56 @@ export async function sendChannelNotification(env, channel, booking, eventType =
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from,
-          to: toList.length ? toList : [from],
+          from: fromEmail,
+          to: toList,
           subject: tpl.subject,
-          html: `<div style="font-family:sans-serif;max-width:560px;padding:20px;border:1px solid #e5e0d5;border-radius:12px;">
-            <h2 style="color:#0b1120;margin:0 0 8px;">Luna Park &amp; Resort · Pondicherry</h2>
-            <p style="color:#333;line-height:1.6;">${tpl.text}</p>
-            <hr style="border:none;border-top:1px solid #eee;margin:16px 0;" />
-            <small style="color:#666;">Near Auroville &amp; Auro Beach · 9790718207 / 7358281898 / 7338967338</small>
+          html: `<div style="font-family:sans-serif;max-width:560px;padding:24px;border:1px solid #e5e0d5;border-radius:14px;background:#faf8f4;">
+            <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#b55b41;margin-bottom:6px;">Luna Park &amp; Resort · Pondicherry</div>
+            <h2 style="color:#0b1120;margin:0 0 12px;font-family:Georgia,serif;">${tpl.subject}</h2>
+            <p style="color:#222;line-height:1.65;margin:0 0 16px;">${tpl.text}</p>
+            <hr style="border:none;border-top:1px solid #e5e0d5;margin:16px 0;" />
+            <small style="color:#666;">Near Auroville &amp; Auro Beach · 9790718207 / 7358281898 / 7338967338 · www.thelunapark.com</small>
           </div>`,
         }),
       });
-      status = res.ok ? 'SENT' : 'FAILED';
-      detail = res.ok ? `Resend Email sent to ${toList.join(', ')}` : `Resend HTTP ${res.status}`;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return {
+          ok: false,
+          channel: 'EMAIL',
+          status: 'failed',
+          providerId: null,
+          error: data.message || `Resend HTTP ${res.status}`,
+          from: fromEmail,
+          to: toList,
+          template_name: tpl.template,
+        };
+      }
+      return {
+        ok: true,
+        channel: 'EMAIL',
+        status: 'sent',
+        providerId: data.id || null,
+        error: null,
+        from: fromEmail,
+        to: toList,
+        template_name: tpl.template,
+      };
     } catch (err) {
-      status = 'FAILED';
-      detail = String(err?.message || err);
+      return {
+        ok: false,
+        channel: 'EMAIL',
+        status: 'failed',
+        providerId: null,
+        error: String(err?.message || err),
+        from: fromEmail,
+        to: toList,
+        template_name: tpl.template,
+      };
     }
-  } else if (channel === 'WHATSAPP' && env?.WHATSAPP_TOKEN && env?.WHATSAPP_PHONE_ID) {
+  }
+
+  if (channel === 'WHATSAPP' && env?.WHATSAPP_TOKEN && env?.WHATSAPP_PHONE_ID) {
     try {
       const res = await fetch(`https://graph.facebook.com/v20.0/${env.WHATSAPP_PHONE_ID}/messages`, {
         method: 'POST',
@@ -79,13 +129,22 @@ export async function sendChannelNotification(env, channel, booking, eventType =
           text: { body: tpl.text },
         }),
       });
-      status = res.ok ? 'SENT' : 'FAILED';
-      detail = res.ok ? `WhatsApp sent to ${phoneTo}` : `WhatsApp HTTP ${res.status}`;
+      const data = await res.json().catch(() => ({}));
+      return {
+        ok: res.ok,
+        channel: 'WHATSAPP',
+        status: res.ok ? 'sent' : 'failed',
+        providerId: data?.messages?.[0]?.id || null,
+        error: res.ok ? null : (data?.error?.message || `WhatsApp HTTP ${res.status}`),
+        to: phoneTo,
+        template_name: tpl.template,
+      };
     } catch (err) {
-      status = 'FAILED';
-      detail = String(err?.message || err);
+      return { ok: false, channel: 'WHATSAPP', status: 'failed', providerId: null, error: String(err?.message || err), to: phoneTo, template_name: tpl.template };
     }
-  } else if (channel === 'SMS' && env?.SMS_API_KEY && env?.SMS_SENDER_ID) {
+  }
+
+  if (channel === 'SMS' && env?.SMS_API_KEY && env?.SMS_SENDER_ID) {
     try {
       const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
         method: 'POST',
@@ -100,15 +159,31 @@ export async function sendChannelNotification(env, channel, booking, eventType =
           numbers: phoneTo.slice(-10),
         }),
       });
-      status = res.ok ? 'SENT' : 'FAILED';
-      detail = res.ok ? `SMS sent to ${phoneTo}` : `SMS HTTP ${res.status}`;
+      const data = await res.json().catch(() => ({}));
+      return {
+        ok: res.ok,
+        channel: 'SMS',
+        status: res.ok ? 'sent' : 'failed',
+        providerId: data?.request_id || null,
+        error: res.ok ? null : (data?.message || `SMS HTTP ${res.status}`),
+        to: phoneTo,
+        template_name: tpl.template,
+      };
     } catch (err) {
-      status = 'FAILED';
-      detail = String(err?.message || err);
+      return { ok: false, channel: 'SMS', status: 'failed', providerId: null, error: String(err?.message || err), to: phoneTo, template_name: tpl.template };
     }
   }
 
-  return { booking_id: booking.booking_id, channel, recipient, template_name: tpl.template, status, detail };
+  return {
+    ok: true,
+    channel,
+    status: 'demo_fallback',
+    providerId: null,
+    error: null,
+    to: phoneTo,
+    template_name: tpl.template,
+    preview: tpl.text,
+  };
 }
 
 export async function dispatchLifecycleNotifications(env, eventType, booking) {

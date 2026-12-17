@@ -9,6 +9,11 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  "vars": {
+    "ADMIN_PASSWORD": "lunapark2026",
+    "RESORT_FROM_EMAIL": "onboarding@resend.dev",
+    "RESORT_NOTIFY_EMAIL": "yolosolutions01@gmail.com"
+  },
   "d1_databases": [
     {
       "binding": "DB",
@@ -16,8 +21,5 @@
       "database_id": "e8057149-5451-415e-bf3f-676160d1c65a"
     }
   ],
-  // "kv_namespaces": [
-  //   { "binding": "RESORT_KV", "id": "YOUR_KV_NAMESPACE_ID" }
-  // ],
   "previews": {}
 }
