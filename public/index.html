@@ -52,7 +52,9 @@
     <nav class="nav-shell" aria-label="Primary">
       <a href="/" data-link class="brand-mark">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle class="brand-orbit-ring" cx="12" cy="12" r="10.2" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.28" stroke-dasharray="2 3"/>
+          <path class="brand-moon" d="M15.5 4.5A8 8 0 1 0 20.5 17a6.5 6.5 0 0 1-5-12.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle class="brand-star" cx="18.2" cy="6.2" r="1.1" fill="currentColor"/>
         </svg>
         <span>LUNA PARK &amp; RESORT</span>
       </a>
@@ -168,12 +170,15 @@
         </div>
 
         <div class="location-card" id="location">
-          <div class="map-frame" aria-label="Stylized map of Luna Park Resort in Pondicherry White Town">
-            <svg class="map-svg" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map showing White Town, Promenade Beach, and Bay of Bengal">
+          <div class="map-frame" aria-label="Stylized interactive map of Luna Park Resort in Pondicherry">
+            <svg class="map-svg" id="pondicherryMapSvg" viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive map showing Luna Park & Resort, Auro Beach, Auroville, and White Town">
               <rect width="480" height="360" fill="#141c2e"/>
               <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360H480V0H330Z" fill="#0b1120"/>
-              <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360" stroke="#c9a66b" stroke-opacity="0.35" stroke-width="1.5"/>
-              <g stroke="#f7f3eb" stroke-opacity="0.09" stroke-width="1">
+              <path d="M330 0C320 90 340 180 318 270C308 310 315 340 322 360" stroke="#c9a66b" stroke-opacity="0.38" stroke-width="1.5"/>
+              <!-- Minimal animated tide lines along the Bay of Bengal -->
+              <path class="map-tide-wave map-tide-1" d="M352 12C344 96 364 182 342 272C334 308 339 336 346 356" stroke="#6fd3d6" stroke-opacity="0.24" stroke-width="1" stroke-linecap="round"/>
+              <path class="map-tide-wave map-tide-2" d="M376 16C368 102 388 188 366 276C358 310 363 338 370 356" stroke="#6fd3d6" stroke-opacity="0.14" stroke-width="1" stroke-linecap="round"/>
+              <g stroke="#f7f3eb" stroke-opacity="0.08" stroke-width="1">
                 <line x1="40" y1="70" x2="310" y2="70"/>
                 <line x1="40" y1="130" x2="310" y2="130"/>
                 <line x1="40" y1="190" x2="305" y2="190"/>
@@ -183,17 +188,47 @@
                 <line x1="235" y1="20" x2="235" y2="330"/>
                 <line x1="295" y1="20" x2="285" y2="330" stroke="#c9a66b" stroke-opacity="0.28"/>
               </g>
-              <text x="362" y="165" fill="#f7f3eb" fill-opacity="0.4" font-family="Plus Jakarta Sans, sans-serif" font-size="11" letter-spacing="3">BAY OF</text>
-              <text x="362" y="182" fill="#f7f3eb" fill-opacity="0.4" font-family="Plus Jakarta Sans, sans-serif" font-size="11" letter-spacing="3">BENGAL</text>
-              <text x="64" y="54" fill="#f7f3eb" fill-opacity="0.38" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">WHITE TOWN</text>
-              <text x="206" y="308" fill="#c9a66b" fill-opacity="0.65" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.5">PROMENADE</text>
-              <circle cx="235" cy="190" r="24" fill="#c9a66b" fill-opacity="0.16"/>
-              <circle cx="235" cy="190" r="9" fill="#c9a66b"/>
-              <circle cx="235" cy="190" r="3.5" fill="#0b1120"/>
+              <!-- Animated route vector from Luna Park to selected landmark -->
+              <path id="mapRouteLine" class="map-route-line" d="M235 190 Q282 145 316 112" stroke="#c9a66b" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round"/>
+              <text x="382" y="165" fill="#f7f3eb" fill-opacity="0.38" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" letter-spacing="3">BAY OF</text>
+              <text x="382" y="182" fill="#f7f3eb" fill-opacity="0.38" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" letter-spacing="3">BENGAL</text>
+              <text x="54" y="54" fill="#f7f3eb" fill-opacity="0.36" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">AUROVILLE</text>
+              <text x="202" y="246" fill="#c9a66b" fill-opacity="0.58" font-family="Plus Jakarta Sans, sans-serif" font-size="9" letter-spacing="1.5">PROMENADE</text>
+
+              <!-- Interactive landmark nodes -->
+              <g class="map-node is-active" data-map-spot="resort" role="button" tabindex="0" aria-label="Luna Park & Resort — 11.9810 N, 79.8118 E">
+                <circle cx="235" cy="190" r="26" fill="transparent"/>
+                <circle class="map-node-pulse" cx="235" cy="190" r="24" fill="#c9a66b" fill-opacity="0.14"/>
+                <circle class="map-node-ring" cx="235" cy="190" r="14" stroke="#c9a66b" stroke-opacity="0.45" stroke-width="1"/>
+                <circle cx="235" cy="190" r="7.5" fill="#c9a66b"/>
+                <circle cx="235" cy="190" r="3" fill="#0b1120"/>
+                <text x="148" y="214" fill="#f7f3eb" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="500" letter-spacing="1.2">LUNA PARK</text>
+              </g>
+
+              <g class="map-node" data-map-spot="auro-beach" role="button" tabindex="0" aria-label="Auro Beach — 5 mins by bike">
+                <circle cx="316" cy="112" r="20" fill="transparent"/>
+                <circle class="map-node-ring" cx="316" cy="112" r="12" stroke="#6fd3d6" stroke-opacity="0.5" stroke-width="1"/>
+                <circle cx="316" cy="112" r="5" fill="#6fd3d6"/>
+                <text x="242" y="96" fill="#9fe3e5" font-family="Plus Jakarta Sans, sans-serif" font-size="9" letter-spacing="1.2">AURO BEACH · 5M</text>
+              </g>
+
+              <g class="map-node" data-map-spot="auroville" role="button" tabindex="0" aria-label="Auroville Matrimandir — 10 mins drive">
+                <circle cx="112" cy="92" r="20" fill="transparent"/>
+                <circle class="map-node-ring" cx="112" cy="92" r="12" stroke="#c9a66b" stroke-opacity="0.45" stroke-width="1"/>
+                <circle cx="112" cy="92" r="5" fill="#f7f3eb"/>
+                <text x="58" y="114" fill="#f7f3eb" fill-opacity="0.82" font-family="Plus Jakarta Sans, sans-serif" font-size="9" letter-spacing="1.2">MATRIMANDIR · 10M</text>
+              </g>
+
+              <g class="map-node" data-map-spot="whitetown" role="button" tabindex="0" aria-label="White Town Promenade — 18 mins ride">
+                <circle cx="278" cy="286" r="20" fill="transparent"/>
+                <circle class="map-node-ring" cx="278" cy="286" r="12" stroke="#c9a66b" stroke-opacity="0.45" stroke-width="1"/>
+                <circle cx="278" cy="286" r="5" fill="#f7f3eb"/>
+                <text x="296" y="290" fill="#f7f3eb" fill-opacity="0.82" font-family="Plus Jakarta Sans, sans-serif" font-size="9" letter-spacing="1.2">WHITE TOWN · 18M</text>
+              </g>
             </svg>
             <div class="map-badge">
-              <strong>11.9341° N · 79.8306° E</strong>
-              <span>White Town Heritage Precinct</span>
+              <strong id="mapBadgeCoords">11.9810° N · 79.8118° E</strong>
+              <span id="mapBadgeLabel">Luna Park · Click pins to trace route</span>
             </div>
           </div>
 
@@ -242,6 +277,17 @@
       </button>
       <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" id="lightboxImg" />
       <p class="lightbox-caption" id="lightboxCap"></p>
+    </div>
+  </div>
+
+  <!-- Cinema Courtyard Film Modal -->
+  <div class="lightbox film-modal" id="filmModal" role="dialog" aria-modal="true" aria-label="Luna Park Courtyard Film">
+    <div class="lightbox-inner film-modal-inner">
+      <button type="button" class="lightbox-close" id="filmModalClose" aria-label="Close courtyard film">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <video id="filmModalVideo" controls playsinline preload="metadata" poster="/assets/real-hero.jpg" style="max-height:78vh;max-width:88vw;border-radius:18px;background:#0b1120;"></video>
+      <p class="lightbox-caption">Luna Park &amp; Resort — Courtyard &amp; Poolside Atmosphere</p>
     </div>
   </div>
 
@@ -367,7 +413,6 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="https://sdk.cashfree.com/js/v3/cashfree.js" async></script>
   <script type="module" src="/app.js"></script>
 </body>

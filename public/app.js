@@ -155,21 +155,8 @@ function getBreakdown(suiteSlug = store.suiteSlug, addons = store.addons, checkI
   return { suite, nights, roomSubtotal, selectedAddons, addonsTotal, gst, total };
 }
 
-/* Lenis Smooth Scroll */
-let lenis = null;
-if (!reducedMotion && typeof window.Lenis !== 'undefined') {
-  lenis = new window.Lenis({
-    duration: 0.95,
-    lerp: 0.1,
-    smoothWheel: true,
-    syncTouch: false,
-  });
-  const raf = (time) => {
-    lenis.raf(time);
-    requestAnimationFrame(raf);
-  };
-  requestAnimationFrame(raf);
-}
+/* Native Browser Scroll (no wheel hijacking) */
+const lenis = null;
 
 const appRoot = document.getElementById('appRoot');
 const header = document.getElementById('siteHeader');
@@ -218,11 +205,39 @@ function showToast(title, msg) {
   toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 5200);
 }
 
-/* Scroll Effects (Header, Parallax, Manifesto Words) */
+function showConfirmDialog({ title = 'Confirm Action', message = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel' } = {}) {
+  return new Promise((resolve) => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'admin-drawer-backdrop';
+    backdrop.style.zIndex = '9999';
+    backdrop.style.alignItems = 'center';
+    backdrop.style.justifyContent = 'center';
+    backdrop.innerHTML = `
+      <div class="admin-drawer-panel" role="dialog" aria-modal="true" style="max-width:420px;width:92%;height:auto;border-radius:20px;padding:24px;box-shadow:0 24px 64px rgba(10,16,32,0.38);">
+        <span class="eyebrow" style="color:var(--terracotta);opacity:1;">Luna Park Operations</span>
+        <h3 style="font-family:var(--font-display);font-size:1.5rem;margin:6px 0 8px;">${title}</h3>
+        <p style="font-size:14px;line-height:1.55;color:var(--ink-muted);margin:0 0 20px;">${message}</p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+          <button type="button" data-cfm-cancel class="btn-pill btn-outline-light" style="padding:10px 18px;font-size:13px;">${cancelLabel}</button>
+          <button type="button" data-cfm-ok class="btn-pill btn-brass" style="padding:10px 20px;font-size:13px;">${confirmLabel}</button>
+        </div>
+      </div>`;
+    const cleanup = (val) => {
+      backdrop.remove();
+      resolve(val);
+    };
+    backdrop.querySelector('[data-cfm-cancel]').addEventListener('click', () => cleanup(false));
+    backdrop.querySelector('[data-cfm-ok]').addEventListener('click', () => cleanup(true));
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) cleanup(false); });
+    document.body.appendChild(backdrop);
+  });
+}
+
+/* Scroll Effects (Header, Scroll Rail, Manifesto Words) */
 const scrollRailFill = document.getElementById('scrollRailFill');
 let manifesto = null;
 let manifestoWords = [];
-let heroImg = null;
+let lastLitCount = -1;
 let ticking = false;
 
 function updateOnScroll() {
@@ -235,22 +250,25 @@ function updateOnScroll() {
     scrollRailFill.style.transform = `scaleY(${Math.min(1, Math.max(0, y / maxScroll)).toFixed(3)})`;
   }
 
-  const isDesktop = window.matchMedia('(min-width: 1024px) and (hover: hover)').matches;
-  if (!reducedMotion && heroImg && isDesktop && y < window.innerHeight * 1.1) {
-    heroImg.style.transform = `scale(1.03) translate3d(0, ${(y * 0.12).toFixed(1)}px, 0)`;
-  }
-
   if (manifesto && manifestoWords.length) {
     if (reducedMotion) {
-      manifestoWords.forEach((w) => w.classList.add('is-lit'));
+      if (lastLitCount !== manifestoWords.length) {
+        lastLitCount = manifestoWords.length;
+        manifestoWords.forEach((w) => w.classList.add('is-lit'));
+      }
     } else {
       const rect = manifesto.getBoundingClientRect();
       const vh = window.innerHeight;
-      const start = vh * 0.88;
-      const end = vh * 0.5;
-      const progress = Math.max(0, Math.min(1, (start - rect.top) / (start - end)));
-      const litCount = Math.ceil(progress * manifestoWords.length);
-      manifestoWords.forEach((w, idx) => w.classList.toggle('is-lit', idx < litCount));
+      if (rect.top < vh && rect.bottom > 0) {
+        const start = vh * 0.94;
+        const end = vh * 0.64;
+        const progress = Math.max(0, Math.min(1, (start - rect.top) / (start - end)));
+        const litCount = Math.ceil(progress * manifestoWords.length);
+        if (litCount !== lastLitCount) {
+          lastLitCount = litCount;
+          manifestoWords.forEach((w, idx) => w.classList.toggle('is-lit', idx < litCount));
+        }
+      }
     }
   }
 }
@@ -284,9 +302,9 @@ function initMotionForView() {
     if (heroTitle) heroTitle.classList.add('is-em-done');
   }, 2200);
 
-  heroImg = document.getElementById('heroParallaxImg');
   manifesto = document.getElementById('sanctuaryManifesto');
   manifestoWords = [];
+  lastLitCount = -1;
   if (manifesto) {
     const parts = manifesto.textContent.trim().split(/\s+/);
     manifesto.textContent = '';
@@ -592,10 +610,36 @@ document.getElementById('lightboxClose').addEventListener('click', closeLightbox
 lightbox.addEventListener('click', (e) => {
   if (e.target === lightbox) closeLightbox();
 });
+const filmModal = document.getElementById('filmModal');
+const filmModalVideo = document.getElementById('filmModalVideo');
+function closeFilmModal() {
+  if (!filmModal) return;
+  filmModal.classList.remove('is-open');
+  if (filmModalVideo) {
+    filmModalVideo.pause();
+    filmModalVideo.removeAttribute('src');
+    filmModalVideo.load();
+  }
+  document.body.style.overflow = '';
+  if (lenis) lenis.start();
+}
+function openFilmModal(src = '/assets/WhatsApp Video 2026-12-15 at 12.14.07 PM.mp4') {
+  if (!filmModal || !filmModalVideo) return;
+  filmModalVideo.src = src;
+  filmModal.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  if (lenis) lenis.stop();
+  filmModalVideo.play().catch(() => {});
+}
+document.getElementById('filmModalClose')?.addEventListener('click', closeFilmModal);
+filmModal?.addEventListener('click', (e) => {
+  if (e.target === filmModal) closeFilmModal();
+});
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     setDrawer(false);
     closeLightbox();
+    closeFilmModal();
     closeCfModal();
   }
 });
@@ -702,11 +746,15 @@ if (conciergeDial && dialToggleBtn) {
 /* VIEWS */
 function renderSuiteCard(suite, nights = 1, showTotal = false) {
   const total = suite.rate * nights;
+  const availInfo = checkAvailability(store.checkIn, store.checkOut, store.guests);
+  const badgeText = liveInventory
+    ? `${availInfo.remainingRooms} of 11 Rooms Available · Uniform Category`
+    : suite.badge;
   return `
     <article class="suite-card" data-reveal="scale" data-tier="${suite.category}">
       <div class="suite-media">
         <img src="${suite.gallery[0].src}" alt="${suite.name}" loading="lazy" />
-        <span class="suite-badge">${suite.badge}</span>
+        <span class="suite-badge">${badgeText}</span>
       </div>
       <div class="suite-body">
         <h3 class="suite-title">${suite.name}</h3>
@@ -738,7 +786,9 @@ let liveInventory = null;
 
 async function syncLiveInventory() {
   try {
-    const res = await fetch('/api/inventory');
+    const hadInventory = Boolean(liveInventory);
+    const prevVersion = liveInventory?.state_version;
+    const res = await fetch('/api/inventory', { cache: 'no-store' });
     const ct = res.headers.get('content-type') || '';
     if (!res.ok || !ct.includes('application/json')) return;
     liveInventory = await res.json();
@@ -768,7 +818,7 @@ async function syncLiveInventory() {
         a.href = a.href.replace(/https:\/\/wa\.me\/91\d+/, `https://wa.me/91${ss.whatsappPhone.replace(/\D/g, '')}`);
       });
     }
-    if (path !== '/admin' && prevRate !== SUITES[0]?.rate) {
+    if (path !== '/admin' && (!hadInventory || prevVersion !== liveInventory.state_version || prevRate !== SUITES[0]?.rate)) {
       renderRoute();
       return;
     }
@@ -865,19 +915,53 @@ function renderSanctuaryMapCardHtml() {
       <div class="sanctuary-3d-stage" id="sanctuary3dStage" style="cursor:default;" aria-label="${m.eyebrow}">
         <svg class="sanctuary-blueprint-svg" viewBox="0 0 560 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Luna Park & Resort Architectural Courtyard Blueprint">
           <rect width="560" height="320" fill="#0b1120"/>
+          <!-- Architectural blueprint grid & perimeter -->
           <g stroke="#c9a66b" stroke-opacity="0.16" stroke-width="1">
             <rect x="24" y="24" width="512" height="272" rx="14"/>
             <line x1="24" y1="122" x2="536" y2="122" stroke-dasharray="4 4"/>
             <line x1="365" y1="24" x2="365" y2="296" stroke-dasharray="4 4"/>
           </g>
-          <rect x="44" y="42" width="296" height="62" rx="8" fill="#141c2e" stroke="#c9a66b" stroke-opacity="0.45"/>
-          <text x="60" y="64" fill="#e7d4b3" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">ROOMS 101 – 111 WING</text>
-          <rect x="74" y="148" width="246" height="96" rx="12" fill="#0f3b4c" fill-opacity="0.72" stroke="#6fd3d6" stroke-opacity="0.45"/>
-          <text x="148" y="226" fill="#9fe3e5" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">SWIMMING POOL</text>
-          <circle cx="445" cy="208" r="46" fill="#141c2e" stroke="#c9a66b" stroke-opacity="0.45"/>
-          <text x="405" y="242" fill="#e7d4b3" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.6">OUTDOOR DINING</text>
-          <rect x="392" y="46" width="118" height="54" rx="8" fill="#141c2e" stroke="#c9a66b" stroke-opacity="0.45"/>
-          <text x="410" y="68" fill="#e7d4b3" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.6">BIKE BAY</text>
+          <!-- Animated architectural sightline from courtyard hub to active zone -->
+          <path id="bpSightline" class="bp-sightline" d="M365 122 L192 73" stroke="#c9a66b" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+          <circle cx="365" cy="122" r="3.5" fill="#c9a66b" fill-opacity="0.75"/>
+
+          <!-- Interactive Zone: Rooms Wing -->
+          <g class="bp-zone is-active" data-zone="rooms" role="button" tabindex="0" aria-label="${m.pins.rooms.title}">
+            <rect class="bp-zone-box" x="44" y="42" width="296" height="62" rx="8" fill="#141c2e" stroke="#c9a66b" stroke-opacity="0.45"/>
+            <text x="60" y="64" fill="#e7d4b3" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">ROOMS 101 – 111 WING</text>
+          </g>
+
+          <!-- Interactive Zone: Swimming Pool with minimal water ripples -->
+          <g class="bp-zone" data-zone="pool" role="button" tabindex="0" aria-label="${m.pins.pool.title}">
+            <rect class="bp-zone-box" x="74" y="148" width="246" height="96" rx="12" fill="#0f3b4c" fill-opacity="0.72" stroke="#6fd3d6" stroke-opacity="0.45"/>
+            <ellipse class="bp-pool-ripple bp-pool-ripple-1" cx="197" cy="192" rx="46" ry="18" stroke="#9fe3e5" stroke-opacity="0.32" stroke-width="1"/>
+            <ellipse class="bp-pool-ripple bp-pool-ripple-2" cx="197" cy="192" rx="76" ry="28" stroke="#9fe3e5" stroke-opacity="0.18" stroke-width="1"/>
+            <text x="148" y="228" fill="#9fe3e5" font-family="Plus Jakarta Sans, sans-serif" font-size="10" letter-spacing="2">SWIMMING POOL</text>
+          </g>
+
+          <!-- Interactive Zone: Outdoor Dining -->
+          <g class="bp-zone" data-zone="dining" role="button" tabindex="0" aria-label="${m.pins.dining.title}">
+            <circle class="bp-zone-box" cx="445" cy="208" r="46" fill="#141c2e" stroke="#c9a66b" stroke-opacity="0.45"/>
+            <circle cx="445" cy="208" r="30" stroke="#c9a66b" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="2 3"/>
+            <text x="445" y="270" text-anchor="middle" fill="#e7d4b3" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.6">OUTDOOR DINING</text>
+          </g>
+
+          <!-- Interactive Zone: Bike Bay -->
+          <g class="bp-zone" data-zone="bikes" role="button" tabindex="0" aria-label="${m.pins.bikes.title}">
+            <rect class="bp-zone-box" x="392" y="46" width="118" height="54" rx="8" fill="#141c2e" stroke="#c9a66b" stroke-opacity="0.45"/>
+            <text x="410" y="68" fill="#e7d4b3" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" letter-spacing="1.6">BIKE BAY</text>
+          </g>
+
+          <!-- Minimal Compass Rose (needle rotates toward active zone) -->
+          <g class="bp-compass" transform="translate(50 272)" aria-hidden="true">
+            <circle cx="0" cy="0" r="14" stroke="#c9a66b" stroke-opacity="0.32" stroke-width="1"/>
+            <path d="M0 -17V-13M0 13V17M-17 0H-13M13 0H17" stroke="#c9a66b" stroke-opacity="0.4" stroke-width="1"/>
+            <g id="bpCompassNeedle" style="transform: rotate(-35deg); transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);">
+              <path d="M0 -10L2.5 0L0 10L-2.5 0Z" fill="#c9a66b" fill-opacity="0.85"/>
+              <circle cx="0" cy="0" r="1.8" fill="#0b1120"/>
+            </g>
+            <text x="20" y="3" fill="#c9a66b" fill-opacity="0.55" font-family="Plus Jakarta Sans, sans-serif" font-size="8" letter-spacing="1.8">N · AURO BEACH →</text>
+          </g>
         </svg>
         <button type="button" class="sanctuary-3d-pin" style="left:28%;top:26%;transform:translate(-50%,-50%);" data-pin-id="rooms" aria-pressed="true" aria-label="${m.pins.rooms.title}">${availCount}/11 ${m.pins.rooms.chip || 'Rooms'}</button>
         <button type="button" class="sanctuary-3d-pin" style="left:35%;top:60%;transform:translate(-50%,-50%);" data-pin-id="pool" aria-pressed="false" aria-label="${m.pins.pool.title}">${m.pins.pool.chip || 'Swimming Pool'}</button>
@@ -906,6 +990,13 @@ function mount3DScenes() {
   const stageEl = document.getElementById('sanctuary3dStage');
   if (!stageEl) return;
 
+  const ZONE_META = {
+    rooms: { path: 'M365 122 L192 73', angle: -35 },
+    pool: { path: 'M365 122 Q290 165 197 196', angle: -125 },
+    dining: { path: 'M365 122 Q415 155 445 208', angle: 130 },
+    bikes: { path: 'M365 122 L451 73', angle: 55 },
+  };
+
   let selectedPin = 'rooms';
   const selectPin = (pinId) => {
     selectedPin = pinId;
@@ -916,6 +1007,14 @@ function mount3DScenes() {
     stageEl.querySelectorAll('.sanctuary-3d-pin').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.pinId === pinId))
     );
+    stageEl.querySelectorAll('.bp-zone').forEach((z) =>
+      z.classList.toggle('is-active', z.dataset.zone === pinId)
+    );
+    const sightline = document.getElementById('bpSightline');
+    const needle = document.getElementById('bpCompassNeedle');
+    const meta = ZONE_META[pinId] || ZONE_META.rooms;
+    if (sightline) sightline.setAttribute('d', meta.path);
+    if (needle) needle.style.transform = `rotate(${meta.angle}deg)`;
     const titleEl = document.getElementById('map3dPinTitle');
     const descEl = document.getElementById('map3dPinDesc');
     const lblEl = document.getElementById('map3dActionLabel');
@@ -929,6 +1028,15 @@ function mount3DScenes() {
 
   stageEl.querySelectorAll('.sanctuary-3d-pin').forEach((btn) => {
     btn.addEventListener('click', () => selectPin(btn.dataset.pinId));
+  });
+  stageEl.querySelectorAll('.bp-zone').forEach((zone) => {
+    zone.addEventListener('click', () => selectPin(zone.dataset.zone));
+    zone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectPin(zone.dataset.zone);
+      }
+    });
   });
 
   document.getElementById('map3dActionBtn')?.addEventListener('click', () => {
@@ -991,10 +1099,24 @@ function mount3DScenes() {
 
 function renderHome() {
   document.title = 'Luna Park & Resort — Pondicherry | Relax. Refresh. Reconnect.';
+  const heroPrimarySrc = liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg';
+  const heroScenes = [
+    { id: '01', label: 'Twilight', src: heroPrimarySrc, alt: 'Twilight courtyard and clean swimming pool at Luna Park and Resort near Auroville, Pondicherry' },
+    { id: '02', label: 'Poolside', src: liveInventory?.siteSettings?.photos?.pool || '/assets/real-pool.jpg', alt: 'Crystal-clear courtyard swimming pool illuminated at night at Luna Park and Resort' },
+    { id: '03', label: 'Colonnade', src: '/assets/real-colonnade.jpg', alt: 'Heritage white colonnade walkway and teak doorways at Luna Park and Resort' },
+  ];
+  const istNow = new Date().toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
   appRoot.innerHTML = `
-    <section class="hero" aria-label="Luna Park & Resort Hero">
-      <div class="hero-media">
-        <img src="${liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg'}" alt="Twilight courtyard and clean swimming pool at Luna Park and Resort near Auroville, Pondicherry" id="heroParallaxImg" />
+    <section class="hero" id="heroSection" aria-label="Luna Park & Resort Hero">
+      <div class="hero-media" id="heroMediaStage">
+        <img src="${heroScenes[0].src}" alt="${heroScenes[0].alt}" id="heroParallaxImg" class="is-active" />
+        <img src="${heroScenes[1].src}" alt="" id="heroParallaxImgAlt" aria-hidden="true" />
       </div>
       <div class="hero-moonlight-shimmer" aria-hidden="true"></div>
       <div class="hero-caustic-shimmer" aria-hidden="true"></div>
@@ -1002,6 +1124,30 @@ function renderHome() {
       <canvas class="hero-particles-canvas" id="heroParticlesCanvas" aria-hidden="true"></canvas>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="container hero-content">
+        <div class="hero-top-hud appear appear--soft" style="--d:0.12s">
+          <div class="hero-coords">
+            <span class="hero-coords-dot" aria-hidden="true"></span>
+            <span>11.9810° N · 79.8118° E</span>
+            <span class="hero-coords-sep">·</span>
+            <span id="heroIstTime">${istNow} IST</span>
+          </div>
+          <div class="hero-cinema-controls">
+            <div class="hero-scene-pills" role="group" aria-label="Switch hero atmosphere">
+              ${heroScenes.map((sc, i) => `
+                <button type="button" class="hero-scene-btn${i === 0 ? ' is-active' : ''}" data-hero-scene="${i}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+                  <span class="scene-num">${sc.id}</span>
+                  <span class="scene-name">${sc.label}</span>
+                </button>
+              `).join('')}
+            </div>
+            <button type="button" class="hero-film-btn" id="heroFilmBtn" aria-label="Watch Courtyard Film">
+              <span class="hero-film-disc" aria-hidden="true">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M3 2.2v7.6L9.8 6 3 2.2Z"/></svg>
+              </span>
+              <span>Courtyard Film</span>
+            </button>
+          </div>
+        </div>
         <div class="hero-grid">
           <div class="hero-copy">
             <div class="hero-meta appear appear--blur" style="--d:0.18s">
@@ -1052,15 +1198,69 @@ function renderHome() {
             </button>
           </form>
         </div>
+        <button type="button" class="hero-scroll-compass appear appear--soft" style="--d:1.05s" id="heroScrollCompass" aria-label="Scroll to sanctuary overview">
+          <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle class="compass-outer" cx="32" cy="32" r="29" stroke="currentColor" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="2 4"/>
+            <circle class="compass-inner" cx="32" cy="32" r="21" stroke="currentColor" stroke-opacity="0.18" stroke-width="1"/>
+            <path class="compass-arrow" d="M32 23v18M27 36l5 5 5-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
     </section>
 
     <section class="section-light section-pad" id="sanctuary">
       <div class="container">
+        <aside class="sanctuary-trust-banner" data-reveal aria-label="Verified Google Guest Reviews">
+          <div class="trust-banner-score">
+            <div class="trust-score-num">4.8</div>
+            <div class="trust-score-meta">
+              <div class="trust-score-top">
+                <svg class="trust-google-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M21.6 12.23c0-.72-.06-1.41-.18-2.08H12v3.94h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.89-1.74 2.99-4.3 2.99-7.38Z" fill="#4285F4"/>
+                  <path d="M12 22c2.7 0 4.96-.9 6.61-2.42l-3.23-2.5c-.9.6-2.04.96-3.38.96-2.6 0-4.8-1.75-5.58-4.11H3.08v2.58A10 10 0 0 0 12 22Z" fill="#34A853"/>
+                  <path d="M6.42 13.93A6.01 6.01 0 0 1 6.1 12c0-.67.12-1.32.32-1.93V7.49H3.08A10 10 0 0 0 2 12c0 1.61.39 3.14 1.08 4.51l3.34-2.58Z" fill="#FBBC05"/>
+                  <path d="M12 5.96c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.98 14.7 2 12 2A10 10 0 0 0 3.08 7.49l3.34 2.58C7.2 7.71 9.4 5.96 12 5.96Z" fill="#EA4335"/>
+                </svg>
+                <span class="trust-stars" aria-hidden="true">${starSvg.repeat(5)}</span>
+              </div>
+              <div class="trust-rating-text">4.8 ★ · 150 Google Reviews</div>
+              <div class="trust-avatars-row" aria-hidden="true">
+                <span class="trust-avatar">M</span>
+                <span class="trust-avatar">R</span>
+                <span class="trust-avatar">A</span>
+                <span class="trust-avatar-more">+147</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="trust-banner-copy">
+            <div class="trust-tags">
+              <span>Clean Rooms</span>
+              <span>AC Comfort</span>
+              <span>Private Pool</span>
+            </div>
+            <blockquote class="trust-quote">
+              “Guests mention this resort offers clean, comfortable, and well-maintained rooms, often with air conditioning and a private pool.”
+            </blockquote>
+          </div>
+
+          <div class="trust-banner-action">
+            <a
+              href="https://www.google.com/travel/search?q=the%20luna%20park%20pondicherry&g2lbs=ALtlIY3r1XoplTNdmbAb6mqeBFkaHxqDbO4SRuw6oJiRv7kOu4XWvm8pTdgQbaEOQIZycAMsp4JFw9af7APwGvedfX39oNfRpSQ4ZeskcvgM2rR1sdj3P8vjsDj6KCUY46uDrWrP0v1MzVPTIn7iHUU1DjYES8au4WwCvrbnlBDCc9f2PobBIk7AXC3gzB2fVi_gLOoWiYaVr5cyQq6VwhkbM6q7dvGnXzyPjbcHp3ICJmbPVZerO5wP-SFBOW69BM5nWUtGKDGi&hl=en-IN&gl=in&cs=1&ssta=1&ts=CAEaRgooEiYyJDB4M2E1MzY1Zjc1MWUxZDk5NzoweGVmZWRlNzczNGRiNDllNhIaEhQKBwjqDxAMGB8SBwjrDxABGAEYATICEAA&qs=CAEyE0Nnb0k1cFB0cHZQT3RfOE9FQUU4AkIJCeZJ2zR33v4O&ap=ugEHcmV2aWV3cw&ictx=111&ved=0CAAQ5JsGahcKEwjwkLfA9tmYAxUAAAAAHQAAAAAQAw"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-pill btn-brass trust-cta-btn"
+            >
+              <span>Read All 150 Reviews on Google ↗</span>
+            </a>
+          </div>
+        </aside>
+
         <div class="sanctuary-grid">
           <div class="sanctuary-story" data-reveal>
             <span class="eyebrow">${t().sanctuary.eyebrow}</span>
             <h2 class="display-h2" style="margin-top: 14px;">${t().sanctuary.heading}</h2>
+            <div class="sanctuary-rule" data-reveal aria-hidden="true"></div>
             <p class="sanctuary-lead scroll-words" id="sanctuaryManifesto">
               ${t().sanctuary.lead}
             </p>
@@ -1076,19 +1276,31 @@ function renderHome() {
                 <strong data-count="1">1</strong>
                 <span>${t().sanctuary.stat2}</span>
               </div>
-              <div class="highlight-item" data-reveal>
-                <strong>Pool &amp; Bikes</strong>
+              <div class="highlight-item" data-reveal style="font-variant-numeric: tabular-nums;">
+                <strong>5m</strong>
                 <span>${t().sanctuary.stat3}</span>
               </div>
             </div>
           </div>
           <div class="sanctuary-media" data-reveal="scale" style="--rd:140ms">
-            <div class="arch-frame">
-              <img src="/assets/real-colonnade.jpg" alt="Colonnade walkway and clean swimming pool at Luna Park and Resort" loading="lazy" />
-              <div class="arch-caption">
-                <span>Near Auroville · Pondicherry</span>
-                <span>Minutes to Auro Beach</span>
+            <div class="sanctuary-arch-stage">
+              <div class="arch-frame">
+                <img id="sanctuaryArchImg" src="/assets/real-colonnade.jpg" alt="Colonnade walkway and clean swimming pool at Luna Park and Resort" loading="lazy" />
+                <div class="arch-caption">
+                  <span>Near Auroville · Pondicherry</span>
+                  <div class="arch-view-toggle" role="group" aria-label="Switch sanctuary frame">
+                    <button type="button" class="arch-toggle-btn is-active" data-arch-src="/assets/real-colonnade.jpg" data-arch-alt="Colonnade walkway at Luna Park and Resort" aria-pressed="true">Colonnade</button>
+                    <button type="button" class="arch-toggle-btn" data-arch-src="/assets/real-pool.jpg" data-arch-alt="Clean swimming pool at Luna Park and Resort" aria-pressed="false">Poolside</button>
+                  </div>
+                </div>
               </div>
+              <figure class="sanctuary-inset-card" aria-label="Luna Park Vintage Room Interior">
+                <img src="/assets/real-room-1.jpg" alt="Neat and spacious vintage-charm room at Luna Park and Resort" loading="lazy" />
+                <figcaption>
+                  <span>11 Vintage Rooms</span>
+                  <strong>AC · Poolside</strong>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
@@ -1107,8 +1319,69 @@ function renderHome() {
             <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
           </a>
         </div>
-        <div class="suites-grid" style="grid-template-columns: minmax(0, 520px);" data-stagger="110" data-stagger-base="60">
-          ${SUITES.map((s) => renderSuiteCard(s, 1, false)).join('')}
+        ${
+          SUITES.length === 1
+            ? (() => {
+                const fs = SUITES[0];
+                const availNow = liveInventory?.availableCount ?? 11;
+                return `
+                <article class="suite-flagship-card" data-reveal>
+                  <div class="suite-flagship-media">
+                    <div class="suite-flagship-stage">
+                      <img id="homeSuiteStageImg" src="${fs.gallery[0].src}" alt="${fs.name}" loading="lazy" />
+                      <span class="suite-badge">${availNow}/11 Rooms Available</span>
+                    </div>
+                    <div class="suite-flagship-thumbs" role="group" aria-label="Preview room frames">
+                      ${fs.gallery
+                        .map(
+                          (g, i) => `
+                        <button type="button" class="suite-flagship-thumb${i === 0 ? ' is-active' : ''}" data-suite-thumb="${g.src}" data-suite-cap="${g.caption}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+                          <img src="${g.src}" alt="${g.caption}" loading="lazy" />
+                          <span>0${i + 1}</span>
+                        </button>`
+                        )
+                        .join('')}
+                    </div>
+                  </div>
+                  <div class="suite-flagship-dossier">
+                    <div>
+                      <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Uniform Signature Category</span>
+                      <h3 class="suite-title" style="font-size: clamp(1.9rem, 2.8vw, 2.4rem); margin-top: 10px;">${fs.name}</h3>
+                      <p class="suite-desc" style="margin-top: 12px;">${fs.longDesc}</p>
+                      <div class="suite-dossier-specs">
+                        <div><strong>${fs.sizeSqM} m²</strong><span>Floor Area</span></div>
+                        <div><strong>Up to ${fs.maxGuests}</strong><span>Guests</span></div>
+                        <div><strong>11 Rooms</strong><span>Courtyard Wing</span></div>
+                      </div>
+                      <ul class="suite-features" style="margin-top: 20px;">
+                        ${fs.highlights.map((h) => `<li>${h}</li>`).join('')}
+                      </ul>
+                    </div>
+                    <div class="suite-footer" style="margin-top: 24px;">
+                      <div class="suite-rate">
+                        <span>Direct Nightly Tariff</span>
+                        <strong>${formatINR(fs.rate)} <small style="font-size:12px;font-family:var(--font-sans);font-weight:400;opacity:0.7;">/ night</small></strong>
+                      </div>
+                      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn-pill btn-outline-light" data-quick-view="${fs.slug}">${t().stays.quickView}</button>
+                        <a href="/stays/${fs.slug}" data-link class="btn-pill btn-brass">
+                          <span>${t().stays.viewRoom}</span>
+                          <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </article>`;
+              })()
+            : `<div class="suites-grid" data-stagger="110" data-stagger-base="60">${SUITES.map((s) => renderSuiteCard(s, 1, false)).join('')}</div>`
+        }
+
+        <!-- Minimal Moving Coastal Divider -->
+        <div class="stays-coastal-divider" aria-hidden="true">
+          <svg viewBox="0 0 1200 36" preserveAspectRatio="none" fill="none">
+            <path class="stays-wave-line" d="M0 18 Q 75 4 150 18 T 300 18 T 450 18 T 600 18 T 750 18 T 900 18 T 1050 18 T 1200 18" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.45"/>
+            <path class="stays-wave-line stays-wave-line-2" d="M0 24 Q 75 10 150 24 T 300 24 T 450 24 T 600 24 T 750 24 T 900 24 T 1050 24 T 1200 24" stroke="currentColor" stroke-width="1" stroke-opacity="0.25"/>
+          </svg>
         </div>
 
         <!-- Interactive Stay & Bike Cost Calculator -->
@@ -1139,7 +1412,14 @@ function renderHome() {
             </label>
           </div>
           <div class="calc-result">
-            <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--brass);">${t().calc.totalLabel}</div>
+            <div class="calc-result-top">
+              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--brass);">${t().calc.totalLabel}</div>
+              <svg id="calcBikeSvg" class="calc-bike-svg" viewBox="0 0 64 32" fill="none" aria-hidden="true">
+                <circle class="bike-wheel" cx="15" cy="22" r="7" stroke="currentColor" stroke-width="1.3"/>
+                <circle class="bike-wheel" cx="49" cy="22" r="7" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M15 22l12-10h14l8 10M27 12l4 10h18M23 9h7M39 7h6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
             <div id="calcTotal" style="font-family:var(--font-display);font-size:2.4rem;font-weight:500;line-height:1;">₹8,968</div>
             <div id="calcMeta" style="font-size:12.5px;opacity:0.78;">1 Room · 2 Nights · Complimentary Breakfast &amp; Water</div>
             <button type="button" id="calcBookBtn" class="btn-pill btn-brass" style="margin-top:4px;"><span>${t().calc.bookBtn}</span><span class="btn-arrow" aria-hidden="true">${arrowSvg}</span></button>
@@ -1157,9 +1437,14 @@ function renderHome() {
             <button type="button" class="explorer-pill" role="tab" aria-selected="false" data-spot="serenity">Serenity Beach · 12 mins</button>
           </div>
           <div class="explorer-panel">
-            <div>
-              <strong id="spotTitle" style="font-size:16px;display:block;margin-bottom:4px;">Auro Beach (5 mins by Rental Bike)</strong>
-              <span id="spotDesc" style="font-size:14px;color:var(--ink-muted);">Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.</span>
+            <div class="explorer-panel-lead">
+              <span class="explorer-spot-icon" id="explorerSpotIcon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M4 12c3-5 13-5 16 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </span>
+              <div>
+                <strong id="spotTitle" style="font-size:16px;display:block;margin-bottom:4px;">Auro Beach (5 mins by Rental Bike)</strong>
+                <span id="spotDesc" style="font-size:14px;color:var(--ink-muted);">Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.</span>
+              </div>
             </div>
             <a href="/location" data-link class="btn-pill btn-outline-light"><span>${t().explorer.guideBtn}</span></a>
           </div>
@@ -1168,14 +1453,14 @@ function renderHome() {
       </div>
     </section>
 
-    <section class="section-sand section-pad" id="experiences">
+    <section class="experiences-section section-pad" id="experiences">
       <div class="container">
         <div class="section-header-row" data-reveal id="dining">
           <div>
             <span class="eyebrow">${t().exp.eyebrow}</span>
             <h2 class="display-h2" style="margin-top:14px;">${t().exp.heading}</h2>
           </div>
-          <a href="/experiences" data-link class="btn-pill btn-outline-light">
+          <a href="/experiences" data-link class="btn-pill btn-outline-dark">
             <span>${t().exp.btn}</span>
             <span class="btn-arrow" aria-hidden="true">${arrowSvg}</span>
           </a>
@@ -1208,18 +1493,22 @@ function renderHome() {
           <div class="gallery-strip">
             <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg'}" data-lightbox-cap="Luna Park & Resort — Twilight Courtyard & Pool">
               <img src="${liveInventory?.siteSettings?.photos?.hero || '/assets/real-hero.jpg'}" alt="Twilight courtyard" loading="lazy" />
+              <span class="gallery-tile-idx">01 / 04</span>
               <span class="gallery-tile-label">Twilight Courtyard</span>
             </button>
             <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.pool || '/assets/real-pool.jpg'}" data-lightbox-cap="Clean, Well-Maintained Swimming Pool">
               <img src="${liveInventory?.siteSettings?.photos?.pool || '/assets/real-pool.jpg'}" alt="Clean swimming pool" loading="lazy" />
+              <span class="gallery-tile-idx">02 / 04</span>
               <span class="gallery-tile-label">Swimming Pool</span>
             </button>
             <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.room || '/assets/real-room-1.jpg'}" data-lightbox-cap="Luna Park Vintage Room — Neat & Spacious">
               <img src="${liveInventory?.siteSettings?.photos?.room || '/assets/real-room-1.jpg'}" alt="Luna Park Vintage Room" loading="lazy" />
+              <span class="gallery-tile-idx">03 / 04</span>
               <span class="gallery-tile-label">Vintage Room</span>
             </button>
             <button type="button" class="gallery-tile" data-lightbox-src="${liveInventory?.siteSettings?.photos?.dining || '/assets/real-dining-1.jpg'}" data-lightbox-cap="1 Open-Air Outdoor Dining Space">
               <img src="${liveInventory?.siteSettings?.photos?.dining || '/assets/real-dining-1.jpg'}" alt="Outdoor dining space" loading="lazy" />
+              <span class="gallery-tile-idx">04 / 04</span>
               <span class="gallery-tile-label">Outdoor Dining</span>
             </button>
           </div>
@@ -1262,7 +1551,11 @@ function renderHome() {
             <div class="faq-item${idx === 0 ? ' is-open' : ''}">
               <button type="button" class="faq-trigger" aria-expanded="${idx === 0 ? 'true' : 'false'}">
                 <span>${q}</span>
-                <span class="faq-icon">+</span>
+                <span class="faq-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </span>
               </button>
               <div class="faq-body"><div class="faq-body-inner"><p>${a}</p></div></div>
             </div>`).join('')}
@@ -1333,6 +1626,8 @@ function renderHome() {
       requestAnimationFrame(step);
     }
     document.getElementById('calcMeta').textContent = `${rooms} Room${rooms > 1 ? 's' : ''} · ${nights} Night${nights > 1 ? 's' : ''}${bike ? ' · + Rental Bike' : ''} · Breakfast & Water Included`;
+    const bikeSvg = document.getElementById('calcBikeSvg');
+    if (bikeSvg) bikeSvg.classList.toggle('is-riding', bike);
   };
   ['calcSuite', 'calcNights', 'calcRooms', 'calcBike'].forEach((id) => {
     document.getElementById(id)?.addEventListener('input', updateCalc);
@@ -1348,20 +1643,149 @@ function renderHome() {
 
   // Explorer Strip
   const SPOTS = {
-    'auro-beach': ['Auro Beach (5 mins by Rental Bike)', 'Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.'],
-    auroville: ['Auroville Matrimandir (10 mins drive)', 'Peaceful forested lanes, boutique cafés, and the iconic Matrimandir viewing point.'],
-    whitetown: ['White Town & Promenade (18 mins ride)', 'French-colonial boulevards, seaside promenade, and heritage cafés in Pondicherry.'],
-    serenity: ['Serenity Beach (12 mins ride)', 'Popular sunrise surf spot and fishing pier along the Coromandel coast.'],
+    'auro-beach': [
+      'Auro Beach (5 mins by Rental Bike)',
+      'Quiet golden-sand shoreline just minutes from the resort—ideal for sunrise walks and coastal calm.',
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M4 12c3-5 13-5 16 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    ],
+    auroville: [
+      'Auroville Matrimandir (10 mins drive)',
+      'Peaceful forested lanes, boutique cafés, and the iconic Matrimandir viewing point.',
+      '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="2.2" stroke="currentColor" stroke-width="1.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    ],
+    whitetown: [
+      'White Town & Promenade (18 mins ride)',
+      'French-colonial boulevards, seaside promenade, and heritage cafés in Pondicherry.',
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 20V10a6 6 0 0 1 12 0v10M10 20v-5a2 2 0 0 1 4 0v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    ],
+    serenity: [
+      'Serenity Beach (12 mins ride)',
+      'Popular sunrise surf spot and fishing pier along the Coromandel coast.',
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M3 17c3-3 6-3 9 0s6 3 9 0M12 4v7M8 8l4-4 4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    ],
   };
   appRoot.querySelectorAll('.explorer-pill').forEach((pill) => {
     pill.addEventListener('click', () => {
       appRoot.querySelectorAll('.explorer-pill').forEach((p) => p.setAttribute('aria-selected', 'false'));
       pill.setAttribute('aria-selected', 'true');
-      const [title, desc] = SPOTS[pill.dataset.spot] || SPOTS['auro-beach'];
+      const [title, desc, iconSvg] = SPOTS[pill.dataset.spot] || SPOTS['auro-beach'];
       document.getElementById('spotTitle').textContent = title;
       document.getElementById('spotDesc').textContent = desc;
+      const iconEl = document.getElementById('explorerSpotIcon');
+      if (iconEl && iconSvg) {
+        iconEl.innerHTML = iconSvg;
+        iconEl.classList.remove('is-pop');
+        void iconEl.offsetWidth;
+        iconEl.classList.add('is-pop');
+      }
     });
   });
+
+  document.getElementById('heroScrollCompass')?.addEventListener('click', () => {
+    const target = document.getElementById('sanctuary');
+    if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+  });
+
+  // Section 2: Sanctuary Archway Frame Switcher
+  const archImg = document.getElementById('sanctuaryArchImg');
+  appRoot.querySelectorAll('[data-arch-src]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!archImg) return;
+      appRoot.querySelectorAll('[data-arch-src]').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      archImg.classList.add('is-fading');
+      setTimeout(() => {
+        archImg.src = btn.dataset.archSrc;
+        archImg.alt = btn.dataset.archAlt || 'Luna Park & Resort';
+        archImg.classList.remove('is-fading');
+      }, 180);
+    });
+  });
+
+  // Section 3: Flagship Suite Thumbnail Switcher
+  const suiteStageImg = document.getElementById('homeSuiteStageImg');
+  appRoot.querySelectorAll('[data-suite-thumb]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!suiteStageImg) return;
+      appRoot.querySelectorAll('[data-suite-thumb]').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      suiteStageImg.classList.add('is-fading');
+      setTimeout(() => {
+        suiteStageImg.src = btn.dataset.suiteThumb;
+        suiteStageImg.alt = btn.dataset.suiteCap || 'Luna Park Vintage Room';
+        suiteStageImg.classList.remove('is-fading');
+      }, 160);
+    });
+  });
+
+  // Hero Cinema Scene Crossfade & Film Modal & Pointer Depth
+  const heroMainImg = document.getElementById('heroParallaxImg');
+  const heroAltImg = document.getElementById('heroParallaxImgAlt');
+  let activeHeroLayer = 0;
+  appRoot.querySelectorAll('[data-hero-scene]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.heroScene) || 0;
+      const scene = heroScenes[idx];
+      if (!scene || !heroMainImg || !heroAltImg) return;
+      appRoot.querySelectorAll('[data-hero-scene]').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      if (activeHeroLayer === 0) {
+        heroAltImg.src = scene.src;
+        heroAltImg.alt = scene.alt;
+        heroAltImg.classList.add('is-active');
+        heroMainImg.classList.remove('is-active');
+        activeHeroLayer = 1;
+      } else {
+        heroMainImg.src = scene.src;
+        heroMainImg.alt = scene.alt;
+        heroMainImg.classList.add('is-active');
+        heroAltImg.classList.remove('is-active');
+        activeHeroLayer = 0;
+      }
+    });
+  });
+
+  document.getElementById('heroFilmBtn')?.addEventListener('click', () => {
+    openFilmModal('/assets/WhatsApp Video 2026-12-15 at 12.14.07 PM.mp4');
+  });
+
+  const heroSec = document.getElementById('heroSection');
+  const heroMediaStage = document.getElementById('heroMediaStage');
+  if (heroSec && heroMediaStage && !reducedMotion && window.matchMedia('(hover: hover) and (min-width: 1024px)').matches) {
+    let targetX = 0, targetY = 0, curX = 0, curY = 0, depthRaf = 0;
+    const stepDepth = () => {
+      curX += (targetX - curX) * 0.08;
+      curY += (targetY - curY) * 0.08;
+      heroMediaStage.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(1.03)`;
+      if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05) {
+        depthRaf = requestAnimationFrame(stepDepth);
+      } else {
+        depthRaf = 0;
+      }
+    };
+    heroSec.addEventListener('pointermove', (e) => {
+      const r = heroSec.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - 0.5;
+      const ny = (e.clientY - r.top) / r.height - 0.5;
+      targetX = -nx * 14;
+      targetY = -ny * 10;
+      if (!depthRaf) depthRaf = requestAnimationFrame(stepDepth);
+    });
+    heroSec.addEventListener('pointerleave', () => {
+      targetX = 0;
+      targetY = 0;
+      if (!depthRaf) depthRaf = requestAnimationFrame(stepDepth);
+    });
+  }
 
   // FAQ Accordion
   appRoot.querySelectorAll('.faq-trigger').forEach((btn) => {
@@ -1371,6 +1795,43 @@ function renderHome() {
       item.classList.toggle('is-open', open);
       btn.setAttribute('aria-expanded', String(open));
     });
+  });
+
+  const setLookFrame = (nextIdx) => {
+    if (!frames.length) return;
+    activeFrameIdx = (nextIdx + frames.length) % frames.length;
+    const f = frames[activeFrameIdx];
+    const stage = document.getElementById('detailLookbookStage');
+    const img = document.getElementById('detailLookbookImg');
+    const idxEl = document.getElementById('detailLookbookIdx');
+    const capEl = document.getElementById('detailLookbookCap');
+    if (stage && img) {
+      stage.classList.add('is-switching');
+      setTimeout(() => {
+        img.src = f.src;
+        img.alt = f.caption;
+        if (idxEl) idxEl.textContent = `${String(activeFrameIdx + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
+        if (capEl) capEl.textContent = f.caption;
+        stage.classList.remove('is-switching');
+      }, 150);
+    }
+    appRoot.querySelectorAll('.detail-thumb-card').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.frameIdx) === activeFrameIdx);
+    });
+  };
+
+  document.getElementById('detailPrevFrame')?.addEventListener('click', () => setLookFrame(activeFrameIdx - 1));
+  document.getElementById('detailNextFrame')?.addEventListener('click', () => setLookFrame(activeFrameIdx + 1));
+  document.getElementById('detailExpandFrame')?.addEventListener('click', () => {
+    const f = frames[activeFrameIdx];
+    if (f) openLightbox(f.src, f.caption);
+  });
+  document.getElementById('detailLookbookImg')?.addEventListener('click', () => {
+    const f = frames[activeFrameIdx];
+    if (f) openLightbox(f.src, f.caption);
+  });
+  appRoot.querySelectorAll('[data-frame-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => setLookFrame(Number(btn.dataset.frameIdx)));
   });
 
   appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
@@ -1416,7 +1877,7 @@ function renderStays() {
           </div>
         </div>
 
-        <form class="booking-bar" id="staysFilterBar" style="background:var(--indigo);border-color:rgba(201,166,107,0.28);" aria-label="Update stay dates">
+        <form class="booking-bar booking-bar--stays" id="staysFilterBar" aria-label="Update stay dates">
           <div class="booking-field">
             <label>${t().hero.checkIn}</label>
             <button type="button" class="date-trigger" data-open-cal="checkIn" id="staysCheckInBtn">
@@ -1444,9 +1905,9 @@ function renderStays() {
           </div>
           <div class="booking-field">
             <label>Rental Bike (+${formatINR(bikeRate)})</label>
-            <label style="display:inline-flex;align-items:center;gap:8px;color:var(--ivory);font-size:13px;cursor:pointer;margin-top:4px;">
+            <label style="display:inline-flex;align-items:center;gap:8px;color:var(--ivory);font-size:13.5px;font-weight:500;cursor:pointer;margin-top:2px;">
               <input type="checkbox" id="staysBikeToggle" ${bikeIncluded ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--brass);" />
-              <span>Add Bike</span>
+              <span>${bikeIncluded ? 'Bike Added' : 'Add Bike'}</span>
             </label>
           </div>
           <button type="submit" class="btn-pill btn-brass booking-submit">
@@ -1472,11 +1933,16 @@ function renderStays() {
                 ${roomsList
                   .map((r) => {
                     const num = String(r.room_number);
-                    const isFree = String(r.status || '').toLowerCase() === 'available' && !occupiedSet.has(num);
+                    const roomStatus = String(r.status || 'available').toLowerCase();
+                    const isSoldOut = roomStatus === 'sold_out';
+                    const isBlocked = roomStatus !== 'available' && !isSoldOut;
+                    const isBooked = occupiedSet.has(num);
+                    const isFree = !isSoldOut && !isBlocked && !isBooked;
+                    const label = isFree ? 'Free' : isSoldOut ? 'Sold Out' : isBlocked ? 'Blocked' : 'Booked';
                     return `
                     <div class="stays-room-chip ${isFree ? 'is-free' : 'is-busy'}">
                       <span>Room ${num}</span>
-                      <span style="font-weight:400;font-size:11px;">${isFree ? 'Free' : 'Booked'}</span>
+                      <span style="font-weight:400;font-size:11px;">${label}</span>
                     </div>`;
                   })
                   .join('')}
@@ -1592,6 +2058,9 @@ function renderSuiteDetail(slug) {
   };
 
   const avail = checkAvailability(store.checkIn, store.checkOut, store.guests);
+  const frames = suite.gallery || [];
+  let activeFrameIdx = 0;
+
   appRoot.innerHTML = `
     <section class="section-sand stays-compact-top has-sticky-bar">
       <div class="container">
@@ -1605,29 +2074,59 @@ function renderSuiteDetail(slug) {
             <h1 class="display-h2" style="margin:0;">${suite.name}</h1>
             <p style="font-size:14.5px;color:var(--ink-muted);margin:8px 0 0;max-width:56ch;">${suite.shortDesc}</p>
           </div>
-          <div class="stays-avail-badge">
-            <span>● ${avail.remainingRooms} of 11 Rooms Available · Up to ${suite.maxGuests} Guests</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <a href="/stays" data-link class="btn-pill btn-outline-light" style="padding:9px 16px;font-size:12px;">All 11 Rooms</a>
+            <div class="stays-avail-badge">
+              <span>● ${avail.remainingRooms} of 11 Rooms Available · Up to ${suite.maxGuests} Guests</span>
+            </div>
           </div>
         </div>
         <div class="detail-grid">
           <div>
-            <div class="detail-gallery">
-              <div class="detail-gallery-main skeleton-wrap" data-lightbox-src="${suite.gallery[0].src}" data-lightbox-cap="${suite.gallery[0].caption}">
-                <img src="${suite.gallery[0].src}" alt="${suite.gallery[0].caption}" />
-              </div>
-              ${suite.gallery
-                .slice(1)
-                .map(
-                  (g) => `
-                <div class="detail-gallery-sub skeleton-wrap" data-lightbox-src="${g.src}" data-lightbox-cap="${g.caption}">
-                  <img src="${g.src}" alt="${g.caption}" loading="lazy" />
+            <div class="detail-lookbook-stage" id="detailLookbookStage">
+              <img src="${frames[0].src}" alt="${frames[0].caption}" id="detailLookbookImg" />
+              <div class="detail-lookbook-bar">
+                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                  <span class="detail-lookbook-idx" id="detailLookbookIdx">01 / ${String(frames.length).padStart(2, '0')}</span>
+                  <span class="detail-lookbook-cap" id="detailLookbookCap">${frames[0].caption}</span>
                 </div>
+                <div class="detail-lookbook-ctrls">
+                  <button type="button" class="detail-lookbook-btn" id="detailPrevFrame" aria-label="Previous photo">‹</button>
+                  <button type="button" class="detail-lookbook-btn" id="detailNextFrame" aria-label="Next photo">›</button>
+                  <button type="button" class="detail-lookbook-btn" id="detailExpandFrame" aria-label="View fullscreen">⤢</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-lookbook-thumbs">
+              ${frames
+                .map(
+                  (g, idx) => `
+                <button type="button" class="detail-thumb-card ${idx === 0 ? 'is-active' : ''}" data-frame-idx="${idx}" aria-label="View ${g.caption}">
+                  <img src="${g.src}" alt="${g.caption}" loading="lazy" />
+                  <span class="detail-thumb-num">${String(idx + 1).padStart(2, '0')}</span>
+                </button>
               `
                 )
                 .join('')}
             </div>
 
-            <div style="margin-top:34px;">
+            <div class="detail-stat-strip">
+              <div class="detail-stat-box">
+                <strong>${suite.sizeSqM} Sq M</strong>
+                <span>Sanctuary Area</span>
+              </div>
+              <div class="detail-stat-box">
+                <strong>11 Rooms</strong>
+                <span>Uniform Vintage Charm</span>
+              </div>
+              <div class="detail-stat-box">
+                <strong>Included</strong>
+                <span>Breakfast, Water &amp; Pool</span>
+              </div>
+            </div>
+
+            <div style="margin-top:30px;">
               <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Architecture &amp; Comfort</span>
               <h2 class="display-h2" style="font-size: clamp(1.9rem, 3vw, 2.6rem); margin-top:10px;">
                 ${suite.sizeSqM} Sq M · <em>${suite.bedding}</em>
@@ -1642,7 +2141,10 @@ function renderSuiteDetail(slug) {
           <aside class="summary-card" aria-label="Tariff summary and add-ons">
             <span class="eyebrow" style="color: var(--terracotta); opacity: 1;">Tariff Breakdown</span>
             <h3 style="font-family:var(--font-display);font-size:1.7rem;font-weight:500;margin:8px 0 4px;">${formatINR(suite.rate)} <span style="font-family:var(--font-sans);font-size:13px;font-weight:400;color:var(--ink-muted);">/ night</span></h3>
-            <p style="font-size:13px;color:var(--ink-muted);margin:0 0 18px;">${store.checkIn} to ${store.checkOut} · ${store.guests}</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(201,166,107,0.1);border:1px solid rgba(201,166,107,0.24);margin:10px 0 18px;font-size:12.5px;">
+              <span>${fmtDisplayDate(store.checkIn)} → ${fmtDisplayDate(store.checkOut)} · ${store.guests}</span>
+              <a href="/stays" data-link style="color:var(--terracotta);font-weight:600;text-decoration:underline;white-space:nowrap;">Change</a>
+            </div>
 
             <strong style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-muted);">Optional Curated Add-Ons</strong>
             <div class="addon-list">
@@ -1713,6 +2215,43 @@ function renderSuiteDetail(slug) {
 
   document.getElementById('reserveSuiteBtn').addEventListener('click', () => navigate('/booking'));
   document.getElementById('stickyReserveBtn').addEventListener('click', () => navigate('/booking'));
+
+  const setLookFrame = (nextIdx) => {
+    if (!frames.length) return;
+    activeFrameIdx = (nextIdx + frames.length) % frames.length;
+    const f = frames[activeFrameIdx];
+    const stage = document.getElementById('detailLookbookStage');
+    const img = document.getElementById('detailLookbookImg');
+    const idxEl = document.getElementById('detailLookbookIdx');
+    const capEl = document.getElementById('detailLookbookCap');
+    if (stage && img) {
+      stage.classList.add('is-switching');
+      setTimeout(() => {
+        img.src = f.src;
+        img.alt = f.caption;
+        if (idxEl) idxEl.textContent = `${String(activeFrameIdx + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
+        if (capEl) capEl.textContent = f.caption;
+        stage.classList.remove('is-switching');
+      }, 150);
+    }
+    appRoot.querySelectorAll('.detail-thumb-card').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.frameIdx) === activeFrameIdx);
+    });
+  };
+
+  document.getElementById('detailPrevFrame')?.addEventListener('click', () => setLookFrame(activeFrameIdx - 1));
+  document.getElementById('detailNextFrame')?.addEventListener('click', () => setLookFrame(activeFrameIdx + 1));
+  document.getElementById('detailExpandFrame')?.addEventListener('click', () => {
+    const f = frames[activeFrameIdx];
+    if (f) openLightbox(f.src, f.caption);
+  });
+  document.getElementById('detailLookbookImg')?.addEventListener('click', () => {
+    const f = frames[activeFrameIdx];
+    if (f) openLightbox(f.src, f.caption);
+  });
+  appRoot.querySelectorAll('[data-frame-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => setLookFrame(Number(btn.dataset.frameIdx)));
+  });
 
   appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
     tile.addEventListener('click', () => openLightbox(tile.dataset.lightboxSrc, tile.dataset.lightboxCap));
@@ -2371,6 +2910,43 @@ function renderGallery() {
         if (show) tile.classList.add('is-in');
       });
     });
+  });
+
+  const setLookFrame = (nextIdx) => {
+    if (!frames.length) return;
+    activeFrameIdx = (nextIdx + frames.length) % frames.length;
+    const f = frames[activeFrameIdx];
+    const stage = document.getElementById('detailLookbookStage');
+    const img = document.getElementById('detailLookbookImg');
+    const idxEl = document.getElementById('detailLookbookIdx');
+    const capEl = document.getElementById('detailLookbookCap');
+    if (stage && img) {
+      stage.classList.add('is-switching');
+      setTimeout(() => {
+        img.src = f.src;
+        img.alt = f.caption;
+        if (idxEl) idxEl.textContent = `${String(activeFrameIdx + 1).padStart(2, '0')} / ${String(frames.length).padStart(2, '0')}`;
+        if (capEl) capEl.textContent = f.caption;
+        stage.classList.remove('is-switching');
+      }, 150);
+    }
+    appRoot.querySelectorAll('.detail-thumb-card').forEach((btn) => {
+      btn.classList.toggle('is-active', Number(btn.dataset.frameIdx) === activeFrameIdx);
+    });
+  };
+
+  document.getElementById('detailPrevFrame')?.addEventListener('click', () => setLookFrame(activeFrameIdx - 1));
+  document.getElementById('detailNextFrame')?.addEventListener('click', () => setLookFrame(activeFrameIdx + 1));
+  document.getElementById('detailExpandFrame')?.addEventListener('click', () => {
+    const f = frames[activeFrameIdx];
+    if (f) openLightbox(f.src, f.caption);
+  });
+  document.getElementById('detailLookbookImg')?.addEventListener('click', () => {
+    const f = frames[activeFrameIdx];
+    if (f) openLightbox(f.src, f.caption);
+  });
+  appRoot.querySelectorAll('[data-frame-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => setLookFrame(Number(btn.dataset.frameIdx)));
   });
 
   appRoot.querySelectorAll('[data-lightbox-src]').forEach((tile) => {
@@ -3034,19 +3610,45 @@ async function renderAdmin() {
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">
                   ${data.rooms
                     .map((r) => {
-                      const pillCls = r.status === 'available' ? 'adm-pill--free' : 'adm-pill--blocked';
-                      const pillTxt = r.status === 'available' ? tAdm.free : tAdm.blocked;
+                      const st = String(r.status || 'available').toLowerCase();
+                      const pillCls = st === 'available' ? 'adm-pill--free' : st === 'sold_out' ? 'adm-pill--soldout' : 'adm-pill--blocked';
+                      const pillTxt = st === 'available' ? tAdm.free : st === 'sold_out' ? (adminLang === 'ta' ? 'விற்பனையானது' : 'Sold Out') : tAdm.blocked;
+                      const opts = [
+                        ['available', 'Free (Available Online)'],
+                        ['blocked', 'Blocked / Maintenance'],
+                        ['sold_out', 'Sold Out'],
+                      ];
+                      const activeOpt = opts.find(([v]) => v === st) || opts[0];
                       return `
                     <div style="padding:14px;border:1px solid var(--hairline-light);border-radius:14px;">
                       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                         <strong>Room ${r.room_number}</strong>
                         <span class="adm-pill ${pillCls}">${pillTxt}</span>
                       </div>
-                      <select data-rstatus="${r.room_number}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--hairline-light);margin-bottom:8px;">
-                        <option value="available" ${r.status === 'available' ? 'selected' : ''}>Free (Available Online)</option>
-                        <option value="blocked" ${r.status === 'blocked' ? 'selected' : ''}>Blocked / Maintenance</option>
-                        <option value="sold_out" ${r.status === 'sold_out' ? 'selected' : ''}>Sold Out</option>
-                      </select>
+                      <div class="adm-select-wrap" data-rselect-wrap="${r.room_number}">
+                        <input type="hidden" data-rstatus="${r.room_number}" value="${st}" />
+                        <button type="button" class="adm-select-trigger" data-rselect-btn="${r.room_number}" aria-haspopup="listbox" aria-expanded="false">
+                          <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
+                            <span class="adm-select-dot is-${st}" data-rselect-dot="${r.room_number}"></span>
+                            <span data-rselect-label="${r.room_number}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${activeOpt[1]}</span>
+                          </span>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;opacity:0.7;"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <div class="adm-select-menu" role="listbox">
+                          ${opts
+                            .map(
+                              ([val, lbl]) => `
+                            <button type="button" class="adm-select-opt ${val === st ? 'is-selected' : ''}" data-rselect-opt="${r.room_number}" data-val="${val}" data-lbl="${lbl}">
+                              <span style="display:inline-flex;align-items:center;gap:8px;">
+                                <span class="adm-select-dot is-${val}"></span>
+                                <span>${lbl}</span>
+                              </span>
+                              ${val === st ? '<span style="color:var(--brass);font-size:12px;">✓</span>' : ''}
+                            </button>`
+                            )
+                            .join('')}
+                        </div>
+                      </div>
                       <div style="display:flex;gap:6px;">
                         <input type="number" data-rrate="${r.room_number}" value="${r.rate}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--hairline-light);" />
                         <button type="button" data-rsave="${r.room_number}" class="btn-pill btn-brass" style="padding:10px 14px;font-size:12.5px;">Save</button>
@@ -3423,7 +4025,11 @@ async function renderAdmin() {
     document.getElementById('closeDrawerBtn')?.addEventListener('click', () => { selectedBooking = null; renderShell(); });
     document.getElementById('saveDrawerBtn')?.addEventListener('click', async () => {
       const nextStatus = document.getElementById('drwStatus').value;
-      if (nextStatus === 'Cancelled' && !window.confirm(`Cancel booking ${selectedBooking.booking_id} for ${selectedBooking.guest_name}?`)) {
+      if (nextStatus === 'Cancelled' && !(await showConfirmDialog({
+        title: 'Cancel Booking?',
+        message: `Cancel booking ${selectedBooking.booking_id} for ${selectedBooking.guest_name}? This will free the assigned room(s) online.`,
+        confirmLabel: 'Yes, Cancel Booking',
+      }))) {
         return;
       }
       const patch = {
@@ -3484,7 +4090,11 @@ async function renderAdmin() {
     });
     document.getElementById('bulkRoomRateBtn')?.addEventListener('click', async () => {
       const rate = Math.max(500, Number(document.getElementById('bulkRoomRateInput').value) || 3800);
-      if (!window.confirm(`Set nightly price to ${formatINR(rate)} for all 11 rooms (101–111)?`)) return;
+      if (!(await showConfirmDialog({
+        title: 'Update All 11 Rooms?',
+        message: `Set nightly price to ${formatINR(rate)} for all 11 rooms (101–111)?`,
+        confirmLabel: 'Apply to All 11 Rooms',
+      }))) return;
       data.rooms.forEach((r) => { r.rate = rate; });
       if (!isStaticFallback) {
         await fetch('/api/admin/rooms/bulk-rate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rate }) });
@@ -3493,18 +4103,63 @@ async function renderAdmin() {
       showToast('All 11 Rooms Updated', `Nightly tariff set to ${formatINR(rate)}.`);
       renderShell();
     });
+    appRoot.querySelectorAll('[data-rselect-btn]').forEach((btn) =>
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const num = btn.dataset.rselectBtn;
+        const wrap = appRoot.querySelector(`[data-rselect-wrap="${num}"]`);
+        const wasOpen = wrap?.classList.contains('is-open');
+        appRoot.querySelectorAll('.adm-select-wrap.is-open').forEach((w) => w.classList.remove('is-open'));
+        if (wrap && !wasOpen) {
+          wrap.classList.add('is-open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      })
+    );
+    appRoot.querySelectorAll('[data-rselect-opt]').forEach((opt) =>
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const num = opt.dataset.rselectOpt;
+        const val = opt.dataset.val;
+        const lbl = opt.dataset.lbl;
+        const hidden = appRoot.querySelector(`[data-rstatus="${num}"]`);
+        const dot = appRoot.querySelector(`[data-rselect-dot="${num}"]`);
+        const lblEl = appRoot.querySelector(`[data-rselect-label="${num}"]`);
+        const wrap = appRoot.querySelector(`[data-rselect-wrap="${num}"]`);
+        if (hidden) hidden.value = val;
+        if (dot) dot.className = `adm-select-dot is-${val}`;
+        if (lblEl) lblEl.textContent = lbl;
+        wrap?.querySelectorAll('.adm-select-opt').forEach((o) => {
+          const isSel = o.dataset.val === val;
+          o.classList.toggle('is-selected', isSel);
+        });
+        wrap?.classList.remove('is-open');
+      })
+    );
+    document.addEventListener('click', () => {
+      appRoot.querySelectorAll('.adm-select-wrap.is-open').forEach((w) => w.classList.remove('is-open'));
+    });
     appRoot.querySelectorAll('[data-rsave]').forEach((btn) =>
       btn.addEventListener('click', async () => {
         const num = Number(btn.dataset.rsave);
         const status = appRoot.querySelector(`[data-rstatus="${num}"]`).value;
         const rate = Number(appRoot.querySelector(`[data-rrate="${num}"]`).value);
-        if (status !== 'available' && !window.confirm(`Mark Room ${num} as ${status}? Guests will not be able to book it online.`)) {
+        if (status !== 'available' && !(await showConfirmDialog({
+          title: `Block Room ${num}?`,
+          message: `Mark Room ${num} as ${status}? Guests will not be able to book it online.`,
+          confirmLabel: 'Confirm Room Status',
+        }))) {
           return;
         }
         const rm = data.rooms.find((r) => r.room_number === num);
         if (rm) { rm.status = status; rm.rate = rate; }
         if (!isStaticFallback) {
-          await fetch('/api/admin/rooms', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_number: num, status, rate }) });
+          const res = await fetch('/api/admin/rooms', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ room_number: num, status, rate }) });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showToast('Update Failed', err.error || `HTTP ${res.status} — please sign in again.`);
+            return;
+          }
         }
         await syncLiveInventory();
         showToast('Room Updated', `Room ${num} (${status}) · ${formatINR(rate)}`);
@@ -3704,6 +4359,60 @@ if (footerForm) {
     const suite = document.getElementById('suitePref').value.split(' (')[0];
     showToast('Concierge Request Received', `Thank you, ${name}. Your ${suite} inquiry for ${dates} is with our Pondicherry concierge.`);
     footerForm.reset();
+  });
+}
+
+/* Interactive Footer Coastline Map */
+const pondyMapSvg = document.getElementById('pondicherryMapSvg');
+if (pondyMapSvg) {
+  const MAP_SPOTS = {
+    resort: {
+      coords: '11.9810° N · 79.8118° E',
+      label: 'Luna Park & Resort · Near Auroville',
+      path: 'M235 190 Q282 145 316 112',
+    },
+    'auro-beach': {
+      coords: '5 mins by Bike · 1.8 km',
+      label: 'Auro Beach · Golden Sand Shoreline',
+      path: 'M235 190 Q282 145 316 112',
+    },
+    auroville: {
+      coords: '10 mins Drive · 4.2 km',
+      label: 'Auroville Matrimandir · Forested Lanes',
+      path: 'M235 190 Q175 142 112 92',
+    },
+    whitetown: {
+      coords: '18 mins Ride · 7.5 km',
+      label: 'White Town & Promenade · French Quarter',
+      path: 'M235 190 Q262 236 278 286',
+    },
+  };
+  const routeLine = document.getElementById('mapRouteLine');
+  const badgeCoords = document.getElementById('mapBadgeCoords');
+  const badgeLabel = document.getElementById('mapBadgeLabel');
+  const activateMapSpot = (spotId) => {
+    const info = MAP_SPOTS[spotId] || MAP_SPOTS.resort;
+    pondyMapSvg.querySelectorAll('.map-node').forEach((n) =>
+      n.classList.toggle('is-active', n.dataset.mapSpot === spotId)
+    );
+    if (routeLine) {
+      routeLine.setAttribute('d', info.path);
+      routeLine.classList.remove('is-drawing');
+      void routeLine.offsetWidth;
+      routeLine.classList.add('is-drawing');
+    }
+    if (badgeCoords) badgeCoords.textContent = info.coords;
+    if (badgeLabel) badgeLabel.textContent = info.label;
+  };
+  pondyMapSvg.querySelectorAll('.map-node').forEach((node) => {
+    node.addEventListener('click', () => activateMapSpot(node.dataset.mapSpot));
+    node.addEventListener('mouseenter', () => activateMapSpot(node.dataset.mapSpot));
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateMapSpot(node.dataset.mapSpot);
+      }
+    });
   });
 }
 
