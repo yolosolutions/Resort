@@ -485,7 +485,7 @@ function setDrawer(open) {
 openMenuBtn.addEventListener('click', () => setDrawer(true));
 closeMenuBtn.addEventListener('click', () => setDrawer(false));
 window.addEventListener('resize', () => {
-  if (window.innerWidth > 900) setDrawer(false);
+  if (window.innerWidth > 1040) setDrawer(false);
 });
 
 const calEl = document.getElementById('lunaDatePicker');
@@ -1528,7 +1528,7 @@ function renderHome() {
             <span>${t().reviews.badge}</span>
           </div>
         </div>
-        <div class="impressions-grid" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));" data-stagger="100" data-stagger-base="60">
+        <div class="impressions-grid" data-stagger="100" data-stagger-base="60">
           ${TESTIMONIALS.map(
             (t) => `
             <article class="quote-card" data-reveal>

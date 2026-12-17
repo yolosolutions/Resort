@@ -5388,6 +5388,328 @@ html[data-theme="dark"] .stays-coastal-divider {
   }
 }
 
+/* RESPONSIVE ALIGNMENT & SIZING ACROSS TABLET (<=1040px) AND PHONE (<=640px) */
+@media (max-width: 1080px) {
+  .booking-bar {
+    max-width: 100%;
+  }
+  .hero-scroll-compass {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  /* Tablet & Mobile Navigation: prevent crowding on 768px-1040px tablets */
+  .nav-links,
+  .nav-actions .btn-primary,
+  .nav-shell .lang-pill {
+    display: none;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  /* Hero HUD wraps cleanly on tablets (hidden below 900px) */
+  .hero-top-hud {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Section 2 (#sanctuary): balanced centered stack on tablets */
+  .sanctuary-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+  .sanctuary-lead,
+  .sanctuary-body {
+    max-width: 60ch;
+  }
+  .sanctuary-arch-stage {
+    padding-bottom: 0;
+    max-width: 500px;
+    margin-inline: auto;
+  }
+  .sanctuary-inset-card {
+    display: none;
+  }
+
+  /* Section 3 (#stays): give suite dossier & calculator room on tablets */
+  .suite-flagship-card {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .suite-flagship-media,
+  .suite-flagship-dossier {
+    min-width: 0;
+  }
+  .calc-card {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .calc-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sanctuary-3d-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-top-hud {
+    display: none;
+  }
+  .hero-content {
+    min-height: auto;
+  }
+  .hero {
+    padding-bottom: 92px;
+  }
+  .exp-grid,
+  .impressions-grid {
+    grid-template-columns: 1fr;
+  }
+  .gallery-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .concierge-dial {
+    bottom: 16px;
+    right: 16px;
+  }
+  .dial-fab {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-inline: 16px;
+  }
+  .section-pad {
+    padding-block: 56px;
+  }
+  .site-header {
+    top: 12px;
+    padding-inline: 12px;
+  }
+  .nav-shell {
+    padding: 7px 8px 7px 14px;
+    gap: 10px;
+  }
+  .brand-mark {
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    gap: 8px;
+  }
+  .brand-mark svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Hero Phone Sizing */
+  .hero {
+    padding-top: 88px;
+    padding-bottom: 88px;
+  }
+  .hero-meta {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+  .hero-title {
+    font-size: clamp(2.4rem, 10.5vw, 3.3rem);
+    line-height: 0.94;
+    margin-bottom: 14px;
+  }
+  .hero-sub {
+    font-size: 14.5px;
+    line-height: 1.55;
+  }
+  .hero-grid {
+    gap: 22px;
+  }
+  .booking-bar {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    border-radius: 20px;
+    gap: 8px;
+  }
+  .booking-field {
+    min-height: 54px;
+    padding: 8px 14px;
+  }
+  .booking-submit {
+    min-height: 52px;
+    width: 100%;
+  }
+
+  /* Section 2 (#sanctuary) Phone Alignment */
+  .sanctuary-trust-banner {
+    padding: 18px 16px;
+    gap: 16px;
+    border-radius: 20px;
+    margin-bottom: 36px;
+  }
+  .trust-banner-score {
+    gap: 14px;
+    padding-bottom: 14px;
+  }
+  .trust-score-num {
+    font-size: 2.85rem;
+  }
+  .trust-rating-text {
+    white-space: normal;
+    font-size: 12.5px;
+  }
+  .trust-quote {
+    font-size: 1.12rem;
+  }
+  .highlights-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 22px;
+  }
+  .highlight-item strong {
+    font-size: 1.65rem;
+  }
+  .highlight-item > span {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  /* Section 3 (#stays) Phone Alignment */
+  .section-header-row {
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  .suite-flagship-card {
+    padding: 16px;
+    border-radius: 22px;
+    gap: 18px;
+  }
+  .suite-flagship-thumbs {
+    gap: 8px;
+  }
+  .suite-dossier-specs {
+    gap: 8px;
+    padding: 12px 0;
+  }
+  .suite-dossier-specs strong {
+    font-size: 1.2rem;
+  }
+  .suite-dossier-specs span {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+  .suite-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .suite-footer > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .suite-footer > div:last-child .btn-pill {
+    width: 100%;
+    padding-inline: 12px;
+    font-size: 12.5px;
+  }
+  .calc-card,
+  .explorer-strip {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+  .calc-controls {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .calc-result {
+    padding: 18px;
+    border-radius: 16px;
+  }
+  .explorer-pills {
+    gap: 6px;
+  }
+  .explorer-pill {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  .explorer-panel {
+    padding: 14px;
+  }
+  .explorer-panel .btn-pill {
+    width: 100%;
+  }
+  .sanctuary-3d-card {
+    border-radius: 20px;
+  }
+  .sanctuary-3d-stage {
+    min-height: 0;
+  }
+  .sanctuary-3d-pin {
+    font-size: 9px;
+    padding: 3px 7px;
+    white-space: nowrap;
+  }
+  .sanctuary-3d-info {
+    padding: 18px 16px;
+  }
+
+  /* Section 4 & Footer Phone Alignment */
+  .exp-body,
+  .quote-card,
+  .inquiry-card {
+    padding: 20px 18px;
+  }
+  .gallery-tile {
+    border-radius: 14px;
+  }
+  .gallery-tile-idx {
+    top: 8px;
+    left: 8px;
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+  .gallery-tile-label {
+    left: 8px;
+    bottom: 8px;
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+  .map-badge {
+    left: 10px;
+    bottom: 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    font-size: 10.5px;
+  }
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .form-actions .btn-brass {
+    width: 100%;
+  }
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 390px) {
+  .gallery-strip {
+    grid-template-columns: 1fr;
+  }
+  .suite-footer > div:last-child {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* PWA STANDALONE SAFE-AREA SUPPORT */
 .admin-topbar {
   padding-top: max(12px, env(safe-area-inset-top));
